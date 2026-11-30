@@ -348,13 +348,32 @@ namespace AdsIAPKit
         public bool IsRewardedReady()     => _provider?.IsRewardedReady()     ?? false;
 
         // ── Privacy (UMP consent) ──────────────────────────────────────────────
-        /// <summary>True when the user must be offered a way to change consent (e.g. a Settings button).</summary>
-        public bool IsPrivacyOptionsRequired => (_provider as AdMobProvider)?.IsPrivacyOptionsRequired ?? false;
+        /// <summary>
+        /// True when the user must be offered a way to change consent (e.g. a Privacy settings button).
+        /// Works with AdMob and LevelPlay when GDPR Consent (UMP) is on.
+        /// </summary>
+        public bool IsPrivacyOptionsRequired
+        {
+            get
+            {
+                switch (_provider)
+                {
+                    case AdMobProvider adMob:         return adMob.IsPrivacyOptionsRequired;
+                    case LevelPlayProvider levelPlay: return levelPlay.IsPrivacyOptionsRequired;
+                    default:                          return false;
+                }
+            }
+        }
 
+        /// <summary>Re-opens the consent form; the new choice reaches the active provider. onClosed runs on the main thread.</summary>
         public void ShowPrivacyOptions(Action onClosed = null)
         {
-            if (_provider is AdMobProvider adMob) adMob.ShowPrivacyOptions(onClosed);
-            else onClosed?.Invoke();
+            switch (_provider)
+            {
+                case AdMobProvider adMob:         adMob.ShowPrivacyOptions(onClosed); break;
+                case LevelPlayProvider levelPlay: levelPlay.ShowPrivacyOptions(onClosed); break;
+                default:                          onClosed?.Invoke(); break;
+            }
         }
 
         // ── Debugging ──────────────────────────────────────────────────────────

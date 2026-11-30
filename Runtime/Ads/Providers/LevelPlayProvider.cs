@@ -27,8 +27,68 @@ namespace AdsIAPKit
         public void Initialize(AdsConfig config)
         {
             _settings = config.levelPlay;
+            _gdprConsentEnabled = config.enableGDPRConsent;
 
 #if LEVELPLAY_ENABLED
+            // Google requires consent from EEA/UK users before ads are requested. UMP is a Google-certified
+            // consent platform: gather consent first and only start LevelPlay once it allows ad requests.
+            if (_gdprConsentEnabled) UmpConsent.Gather(StartSdkIfConsented);
+            else StartSdk();
+#else
+            Debug.LogWarning("[AdsIAPKit] LevelPlay SDK not found. Install 'com.unity.services.levelplay' 9.0 or newer.");
+            IsInitialized = Application.isEditor; // stub mode only in the Editor, never grant free rewards in a build
+#endif
+        }
+
+        // ── Consent (UMP) ──────────────────────────────────────────────────────
+        private bool _gdprConsentEnabled;
+
+        public bool IsPrivacyOptionsRequired => _gdprConsentEnabled && UmpConsent.IsPrivacyOptionsRequired;
+
+        /// <summary>
+        /// Re-opens the consent form and passes the new choice to LevelPlay.
+        /// Show a "Privacy settings" button when IsPrivacyOptionsRequired.
+        /// </summary>
+        public void ShowPrivacyOptions(Action onClosed = null)
+        {
+            if (!_gdprConsentEnabled) { onClosed?.Invoke(); return; }
+            UmpConsent.ShowPrivacyOptions(() =>
+            {
+#if LEVELPLAY_ENABLED
+                StartSdkIfConsented(); // applies the new choice, and starts LevelPlay if it was waiting on consent
+#endif
+                onClosed?.Invoke();
+            });
+        }
+
+#if LEVELPLAY_ENABLED
+        private bool _sdkStarted;
+
+        private void StartSdkIfConsented()
+        {
+            ApplyGdprConsent();
+            if (UmpConsent.CanRequestAds) StartSdk();
+            else AdsIAPSettings.Log("LevelPlay not started: user consent does not allow ad requests.");
+        }
+
+        // Passes the user's UMP choice to LevelPlay, which forwards it to the mediated networks.
+        private static void ApplyGdprConsent()
+        {
+            var consent = UmpConsent.GetGdprConsent();
+            if (!consent.HasValue) return; // GDPR does not apply, or no choice stored yet
+            AdsIAPSettings.Log($"LevelPlay GDPR consent: {consent.Value}");
+#if LEVELPLAY_9_6
+            LevelPlayPrivacySettings.SetGDPRConsent(consent.Value);
+#else
+            LevelPlay.SetConsent(consent.Value);
+#endif
+        }
+
+        private void StartSdk()
+        {
+            if (_sdkStarted) return;
+            _sdkStarted = true;
+
 #if UNITY_IOS
             var appKey = _settings.iosAppKey;
 #else
@@ -49,11 +109,8 @@ namespace AdsIAPKit
 #endif
 
             LevelPlay.Init(appKey);
-#else
-            Debug.LogWarning("[AdsIAPKit] LevelPlay SDK not found. Install 'com.unity.services.levelplay' 9.0 or newer.");
-            IsInitialized = Application.isEditor; // stub mode only in the Editor, never grant free rewards in a build
-#endif
         }
+#endif
 
 #if LEVELPLAY_ENABLED
         private static void OnImpression(LevelPlayImpressionData data) =>

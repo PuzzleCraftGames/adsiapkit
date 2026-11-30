@@ -3,6 +3,17 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-11-30
+
+### Added
+- **GDPR Consent (UMP)** now works with LevelPlay. With LevelPlay active and the setting on, the kit shows Google's UMP consent form when required (EEA/UK) before `LevelPlay.Init`, starts LevelPlay only once consent allows ad requests, and passes the choice to LevelPlay (`LevelPlayPrivacySettings.SetGDPRConsent` on 9.6 and newer, `LevelPlay.SetConsent` before). Before, LevelPlay ignored the setting. UMP ships in the Google Mobile Ads package (`com.google.ads.mobile`); without it LevelPlay starts as before and a warning is logged.
+- `AdsManager.IsPrivacyOptionsRequired` and `AdsManager.ShowPrivacyOptions()` work with LevelPlay too, so one Privacy settings button covers either provider. A new choice made there reaches LevelPlay at once.
+- `UmpConsent`: the consent helper both providers share. `UmpConsent.GetGdprConsent()` reads the player's choice from the IAB TCF values UMP stores on the device.
+- The Ads tab warns when GDPR Consent is on but the Google Mobile Ads package is missing.
+
+### Changed
+- AdMob gathers consent through `UmpConsent`. Its behaviour and public members are unchanged.
+
 ## [2.0.0] - 2026-11-25
 
 The kit now supports two ad providers, AdMob and Unity LevelPlay, with Meta Audience Network through mediation in either.

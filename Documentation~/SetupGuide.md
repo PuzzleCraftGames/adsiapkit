@@ -89,7 +89,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 |---|---|
 | Test Mode | Uses test ad units. Keep it on until release |
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
-| GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load (AdMob) |
+| GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
 
 Then open the network's section (**🟠 AdMob** or **🟣 LevelPlay**), turn it on, and enter your app ID (AdMob) or app key (LevelPlay) and the ad unit IDs for Android and iOS.
 

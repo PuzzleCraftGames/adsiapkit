@@ -62,13 +62,17 @@ namespace AdsIAPKit.Editor
                 new GUIContent("Initialize On Start", "Create AdsManager and start the ad SDK when the first scene loads"),
                 _cfg.enableAdsOnStart);
             _cfg.enableGDPRConsent = EditorGUILayout.Toggle(
-                new GUIContent("GDPR Consent (UMP)", "Show Google's consent form when required (EEA/UK) before ads are requested. AdMob only."),
+                new GUIContent("GDPR Consent (UMP)", "Show Google's UMP consent form when required (EEA/UK) before ads are requested, and pass the choice to the active provider (AdMob or LevelPlay). Needs the Google Mobile Ads package."),
                 _cfg.enableGDPRConsent);
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();
 
             if (_cfg.enableTestMode)
                 EditorGUILayout.HelpBox("⚠  Test Mode ON — use test ad IDs only. Disable before publishing.", MessageType.Warning);
+
+            if (_cfg.enableGDPRConsent && !UmpConsent.IsSupported)
+                EditorGUILayout.HelpBox("GDPR Consent uses Google UMP, which ships in the Google Mobile Ads package " +
+                                        "(com.google.ads.mobile). Install it, or no consent form is shown.", MessageType.Warning);
 
             if (_cfg.activeProvider == AdsProviderType.None)
                 EditorGUILayout.HelpBox("No active provider selected. Pick one above.", MessageType.Info);

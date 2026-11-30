@@ -3,7 +3,6 @@ using UnityEngine;
 
 #if ADMOB_ENABLED
 using GoogleMobileAds.Api;
-using GoogleMobileAds.Ump.Api;
 #endif
 
 namespace AdsIAPKit
@@ -50,50 +49,12 @@ namespace AdsIAPKit
 
         // ── Consent (UMP) ──────────────────────────────────────────────────────
         // Google requires consent from EEA/UK users before ads are requested.
-        private void GatherConsent()
-        {
-            // Consent from a previous session lets ads start without waiting for the form.
-            if (ConsentInformation.CanRequestAds()) StartSdk();
-
-            ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
-                AdsManager.RunOnMainThread(() =>
-                {
-                    if (updateError != null)
-                    {
-                        Debug.LogWarning($"[AdsIAPKit] Consent info update failed: {updateError.Message}");
-                        StartSdkIfConsented();
-                        return;
-                    }
-
-                    ConsentForm.LoadAndShowConsentFormIfRequired(formError =>
-                        AdsManager.RunOnMainThread(() =>
-                        {
-                            if (formError != null)
-                                Debug.LogWarning($"[AdsIAPKit] Consent form failed: {formError.Message}");
-                            StartSdkIfConsented();
-                        }));
-                }));
-        }
+        private void GatherConsent() => UmpConsent.Gather(StartSdkIfConsented);
 
         private void StartSdkIfConsented()
         {
-            if (ConsentInformation.CanRequestAds()) StartSdk();
+            if (UmpConsent.CanRequestAds) StartSdk();
             else AdsIAPSettings.Log("AdMob not started: user consent does not allow ad requests.");
-        }
-
-        public bool IsPrivacyOptionsRequired =>
-            ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
-
-        /// <summary>Re-opens the consent form. Show a "Privacy settings" button when IsPrivacyOptionsRequired.</summary>
-        public void ShowPrivacyOptions(Action onClosed = null)
-        {
-            ConsentForm.ShowPrivacyOptionsForm(error =>
-                AdsManager.RunOnMainThread(() =>
-                {
-                    if (error != null)
-                        Debug.LogWarning($"[AdsIAPKit] Privacy options form failed: {error.Message}");
-                    onClosed?.Invoke();
-                }));
         }
 
         private void StartSdk()
@@ -121,10 +82,13 @@ namespace AdsIAPKit
             });
         }
 #else
-        public bool IsPrivacyOptionsRequired => false;
-        public void ShowPrivacyOptions(Action onClosed = null) => onClosed?.Invoke();
         public void OpenAdInspector() => AdsIAPSettings.Log("Ad Inspector needs the Google Mobile Ads package.");
 #endif
+
+        public bool IsPrivacyOptionsRequired => UmpConsent.IsPrivacyOptionsRequired;
+
+        /// <summary>Re-opens the consent form. Show a "Privacy settings" button when IsPrivacyOptionsRequired.</summary>
+        public void ShowPrivacyOptions(Action onClosed = null) => UmpConsent.ShowPrivacyOptions(onClosed);
 
         private void PreloadAds()
         {

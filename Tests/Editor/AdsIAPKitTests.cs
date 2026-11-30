@@ -333,4 +333,41 @@ namespace AdsIAPKit.Tests
             Assert.IsFalse(AdMobProvider.ShouldFallBackToStandard(settings, false));
         }
     }
+
+    public class UmpConsentTests
+    {
+        [TestCase(1, "1111111111", true)]
+        [TestCase(1, "1",          true)]
+        [TestCase(1, "0111111111", false)] // purpose 1 (store/access on device) refused
+        [TestCase(1, "0",          false)]
+        public void GdprApplies_ConsentFollowsPurposeOne(int gdprApplies, string purposes, bool expected)
+        {
+            Assert.AreEqual(expected, UmpConsent.GdprConsentFromTcf(gdprApplies, purposes));
+        }
+
+        [TestCase(0,  "1111111111")] // outside the EEA/UK
+        [TestCase(-1, "1111111111")] // nothing stored
+        [TestCase(1,  "")]           // GDPR applies but the user has not answered
+        [TestCase(1,  null)]
+        public void NoChoiceToPass_ReturnsNull(int gdprApplies, string purposes)
+        {
+            Assert.IsNull(UmpConsent.GdprConsentFromTcf(gdprApplies, purposes));
+        }
+
+        [Test]
+        public void TcfConsent_IsNullInTheEditor()
+        {
+            Assert.IsNull(UmpConsent.GetGdprConsent());
+        }
+
+        [Test]
+        public void LevelPlay_WithoutConsentEnabled_HasNoPrivacyOptions_AndClosesAtOnce()
+        {
+            var provider = new LevelPlayProvider();
+            var closed = false;
+            provider.ShowPrivacyOptions(() => closed = true);
+            Assert.IsFalse(provider.IsPrivacyOptionsRequired);
+            Assert.IsTrue(closed);
+        }
+    }
 }

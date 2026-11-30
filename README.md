@@ -171,7 +171,12 @@ Granting still happens in `PurchaseHandler`. See the [guide](Documentation~/Setu
 
 ### Privacy (GDPR / UMP)
 
-With **GDPR Consent (UMP)** on, the kit asks Google whether consent is needed and shows Google's consent form before any ad is requested. Create the consent message in the AdMob console under **Privacy & messaging**.
+With **GDPR Consent (UMP)** on, the kit asks Google whether consent is needed and shows Google's consent form before any ad is requested. This works with both providers:
+
+- **AdMob** starts once consent allows ad requests.
+- **LevelPlay** starts once consent allows ad requests, and the kit passes the player's choice to LevelPlay (`LevelPlayPrivacySettings.SetGDPRConsent`), which forwards it to the mediated networks.
+
+UMP ships in the Google Mobile Ads package (`com.google.ads.mobile`), so install it with LevelPlay as well. AdMob as a LevelPlay network brings it in already. Set the AdMob app ID in **Google Mobile Ads Settings**, since UMP needs it, and create the consent message in the AdMob console under **Privacy & messaging**. Without the package, no form is shown and a warning is logged.
 
 Google requires a way for users to change their choice later. Add a button to your settings screen:
 
@@ -196,7 +201,7 @@ With **ATT** on and `com.unity.ads.ios-support` installed, the kit requests trac
 | `GetBannerHeight(Canvas)`, `DpToPixels(float)` (static) | Banner height in canvas units; dp to screen pixels |
 | `IsInterstitialReady()`, `ShowInterstitial(Action onClosed)` | Interstitial |
 | `IsRewardedReady()`, `ShowRewarded(Action<bool> onResult)` | Rewarded; `true` means the user earned the reward |
-| `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options (AdMob) |
+| `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options, with AdMob or LevelPlay |
 | `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Enable Test Suite**), for test builds |
 
 Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`. Impression revenue is in the ad network's currency, in whole units (not micros).
@@ -222,7 +227,7 @@ Static events: `OnIAPInitialized`, `OnPurchaseSuccess(id)`, `OnPurchaseFailure(i
 | Network | Banner | Interstitial | Rewarded | Consent (UMP) | Status |
 |---|---|---|---|---|---|
 | AdMob | ✓ | ✓ | ✓ | ✓ | Stable |
-| LevelPlay | ✓ | ✓ | ✓ | – | Preview (LevelPlay 9 API) |
+| LevelPlay | ✓ | ✓ | ✓ | ✓ (needs `com.google.ads.mobile`) | Preview (LevelPlay 9 API) |
 | Meta Audience Network | through AdMob or LevelPlay mediation | | | | |
 
 **Preview** networks have not yet been tested against the current SDK releases. Test them in your project before shipping. Unity Ads and AppLovin MAX were removed as providers in 2.0.0; see the [changelog](CHANGELOG.md) to migrate.
