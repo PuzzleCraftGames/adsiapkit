@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The ads SDK (AdMob or LevelPlay) now waits for the ATT answer before it starts and requests its first ads. The kit polls the ATT status, since the binding has no callback, and starts anyway after 30 seconds (`AttTracking.AnswerTimeoutSeconds`). A returning player whose ATT answer is stored starts ads at once, as before.
 - No change on Android or in the Editor.
 
+### Fixed
+- LevelPlay with the **Adaptive** banner size now reserves the height of the banner that actually loaded. When the winning network has no adaptive support, LevelPlay serves a standard banner (50 dp, or 90 dp on tablets), but the kit reported the taller adaptive height, so `BannerSafeArea` left an empty gap above it. The height now comes from the ad info LevelPlay passes on load.
+
 ### Added
 - `AttTracking.IsRequestNeeded(config)` and `AttTracking.Request(config, onDone)`, which runs `onDone` once the player answers. `AttTracking.RequestIfNeeded(config)` stays.
 

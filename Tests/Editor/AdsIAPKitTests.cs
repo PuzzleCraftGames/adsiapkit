@@ -372,6 +372,27 @@ namespace AdsIAPKit.Tests
         }
     }
 
+    public class LevelPlayBannerHeightTests
+    {
+        [Test]
+        public void UsesTheLoadedSize_WhenAdaptiveFellBackToStandard()
+        {
+            Assert.AreEqual(50f, LevelPlayProvider.BannerHeightDp(50, 62, 50f));
+        }
+
+        [Test]
+        public void UsesTheRequestedSize_WhenTheLoadedSizeIsUnknown()
+        {
+            Assert.AreEqual(62f, LevelPlayProvider.BannerHeightDp(0, 62, 50f));
+        }
+
+        [Test]
+        public void UsesTheStandardHeight_WhenNoSizeIsKnown()
+        {
+            Assert.AreEqual(90f, LevelPlayProvider.BannerHeightDp(0, 0, 90f));
+        }
+    }
+
     public class AdsStartGateTests
     {
         private List<string> _steps;

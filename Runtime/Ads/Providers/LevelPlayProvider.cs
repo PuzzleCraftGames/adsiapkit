@@ -177,6 +177,7 @@ namespace AdsIAPKit
             }
 
             _bannerSize = ResolveBannerSize();
+            _loadedBannerSize = null;
             var builder = new LevelPlayBannerAd.Config.Builder();
             builder.SetSize(_bannerSize);
             builder.SetPosition(_settings.bannerPosition == LevelPlayBannerAnchor.Top
@@ -192,10 +193,12 @@ namespace AdsIAPKit
 #endif
 
             // Auto-refresh raises OnAdLoaded again for every new creative.
-            banner.OnAdLoaded += _ =>
+            banner.OnAdLoaded += adInfo =>
             {
                 if (banner != _banner) return;
                 _bannerLoaded = true;
+                // With Adaptive, a network without adaptive support serves a standard size: use what loaded.
+                _loadedBannerSize = adInfo?.AdSize;
                 if (!_bannerWanted) return;
                 banner.ShowAd();
                 ReportBannerLayout();
@@ -244,6 +247,7 @@ namespace AdsIAPKit
 #if LEVELPLAY_ENABLED
         private LevelPlayBannerAd _banner;
         private LevelPlayAdSize   _bannerSize;
+        private LevelPlayAdSize   _loadedBannerSize;
 
         private LevelPlayAdSize ResolveBannerSize()
         {
@@ -269,11 +273,21 @@ namespace AdsIAPKit
         private void ReportBannerLayout()
         {
             // Sizes are in dp (Android) or points (iOS).
-            float heightDp = _bannerSize != null ? _bannerSize.Height : 0f;
-            if (heightDp <= 0f) heightDp = FallbackHeightDp();
+            var heightDp = BannerHeightDp(_loadedBannerSize?.Height ?? 0, _bannerSize?.Height ?? 0, FallbackHeightDp());
             AdsManager.SetBannerLayout(true, AdsManager.DpToPixels(heightDp));
         }
 #endif
+
+        /// <summary>
+        /// The banner height to reserve, in dp: the size of the banner that loaded, else the size requested,
+        /// else the standard height of the chosen size. Heights of 0 or less mean unknown.
+        /// </summary>
+        internal static float BannerHeightDp(int loadedHeightDp, int requestedHeightDp, float fallbackHeightDp)
+        {
+            if (loadedHeightDp > 0)    return loadedHeightDp;
+            if (requestedHeightDp > 0) return requestedHeightDp;
+            return fallbackHeightDp;
+        }
 
         // ── Interstitial ───────────────────────────────────────────────────────
         private Action _onInterstitialClosed;
