@@ -225,6 +225,8 @@ namespace AdsIAPKit
                     }
                 case AdsProviderType.LevelPlay:
                     return config.levelPlay.bannerPosition == LevelPlayBannerAnchor.Top ? BannerEdge.Top : BannerEdge.Bottom;
+                case AdsProviderType.UnityAds:
+                    return config.unityAds.bannerPosition == UnityAdsBannerAnchor.Top ? BannerEdge.Top : BannerEdge.Bottom;
                 default:
                     return BannerEdge.Bottom;
             }
@@ -278,6 +280,7 @@ namespace AdsIAPKit
             {
                 AdsProviderType.AdMob      => new AdMobProvider(),
                 AdsProviderType.LevelPlay  => new LevelPlayProvider(),
+                AdsProviderType.UnityAds   => new UnityAdsProvider(),
                 _                          => null
             };
         }

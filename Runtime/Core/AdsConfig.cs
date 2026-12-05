@@ -26,15 +26,20 @@ namespace AdsIAPKit
         [Header("LevelPlay")]
         [FormerlySerializedAs("ironSource")]
         public LevelPlaySettings levelPlay = new LevelPlaySettings();
+
+        [Header("Unity Ads")]
+        public UnityAdsSettings unityAds = new UnityAdsSettings();
     }
 
-    // The numbers are stored in AdsConfig assets, so they never change. 2 (Unity Ads) and 4 (AppLovin MAX)
-    // were removed in 2.0.0; a config that still holds one of them loads as no provider.
+    // The numbers are stored in AdsConfig assets, so they never change. 2 (the old Unity Ads value) and 4 (AppLovin MAX)
+    // were removed in 2.0.0; a config that still holds one of them loads as no provider. Unity Ads is 5, so an old
+    // config holding 2 does not switch to Unity Ads by accident.
     public enum AdsProviderType
     {
         None      = 0,
         AdMob     = 1,
-        LevelPlay = 3
+        LevelPlay = 3,
+        UnityAds  = 5
     }
 
     // ─── AdMob ────────────────────────────────────────────────────────────────
@@ -116,4 +121,34 @@ namespace AdsIAPKit
     public enum LevelPlayBannerAnchor { Top, Bottom }
     // 0 and 1 keep the meaning of the old IronSource values (Banner, Rectangle); Smart (2) became Adaptive.
     public enum LevelPlayBannerSizeOption { Banner = 0, MediumRectangle = 1, Adaptive = 2, Large = 3 }
+
+    // ─── Unity Ads (Advertisement Legacy package, com.unity.ads) ───────────────
+    [Serializable]
+    public class UnityAdsSettings
+    {
+        [Header("Game IDs (Monetization Dashboard > Settings)")]
+        public string androidGameId = "";
+        public string iosGameId     = "";
+
+        [Tooltip("Test mode serves test ads only. Turn it off for a release build.")]
+        public bool testMode = true;
+
+        [Header("Banner")]
+        public bool   bannerEnabled   = true;
+        public string androidBannerId = "Banner_Android";
+        public string iosBannerId     = "Banner_iOS";
+        public UnityAdsBannerAnchor bannerPosition = UnityAdsBannerAnchor.Bottom;
+
+        [Header("Interstitial")]
+        public bool   interstitialEnabled   = true;
+        public string androidInterstitialId = "Interstitial_Android";
+        public string iosInterstitialId     = "Interstitial_iOS";
+
+        [Header("Rewarded")]
+        public bool   rewardedEnabled   = true;
+        public string androidRewardedId = "Rewarded_Android";
+        public string iosRewardedId     = "Rewarded_iOS";
+    }
+
+    public enum UnityAdsBannerAnchor { Top, Bottom }
 }

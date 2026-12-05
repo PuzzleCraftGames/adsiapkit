@@ -77,6 +77,14 @@ namespace AdsIAPKit.Editor
             "https://docs.unity.com/grow/levelplay/sdk/unity/package-integration/")
         { Note = "Unity registry. Version 9.0 or newer. Install mediated networks with its Network Manager." };
 
+        public static readonly KitPackage UnityAds = new KitPackage(
+            "com.unity.ads", "Unity Ads (Advertisement Legacy)",
+            "https://docs.unity.com/en-us/grow/ads/unity-sdk/install-sdk")
+        {
+            Note = "Unity registry. Direct Unity Ads can see reduced ad performance from April 2026; LevelPlay mediation is recommended.",
+            RequiredDefine = "UNITY_ADS_ENABLED",
+        };
+
         public static readonly KitPackage IosSupport = new KitPackage(
             "com.unity.ads.ios-support", "iOS 14 Advertising Support (ATT)",
             "https://docs.unity.com/ads/en-us/manual/ATTCompliance")
@@ -89,6 +97,7 @@ namespace AdsIAPKit.Editor
             {
                 case AdsProviderType.AdMob:      return GoogleMobileAds;
                 case AdsProviderType.LevelPlay:  return LevelPlay;
+                case AdsProviderType.UnityAds:   return UnityAds;
                 default:                         return null;
             }
         }

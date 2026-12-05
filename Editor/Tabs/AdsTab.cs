@@ -114,6 +114,13 @@ namespace AdsIAPKit.Editor
                         GUILayout.Label("Check which networks load on a device with AdsManager.Instance.OpenAdDebugger() " +
                                         "(turn on Enable Test Suite first).", EditorStyles.wordWrappedMiniLabel);
                         break;
+
+                    case AdsProviderType.UnityAds:
+                        GUILayout.Label("Unity Ads runs directly, with no mediation adapters. Enter the Game ID for each " +
+                                        "platform from the Unity Monetization Dashboard (Settings > Game IDs). Turn Test Mode " +
+                                        "off for a release build. Unity recommends LevelPlay mediation for new integrations.",
+                                        EditorStyles.wordWrappedMiniLabel);
+                        break;
                 }
             }
         }

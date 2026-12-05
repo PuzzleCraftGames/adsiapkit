@@ -258,6 +258,7 @@ namespace AdsIAPKit.Tests
             Assert.AreEqual(0, (int)AdsProviderType.None);
             Assert.AreEqual(1, (int)AdsProviderType.AdMob);
             Assert.AreEqual(3, (int)AdsProviderType.LevelPlay);
+            Assert.AreEqual(5, (int)AdsProviderType.UnityAds); // 2 is retired: old configs holding it must stay "None"
             Assert.AreEqual(0, (int)LevelPlayBannerSizeOption.Banner);
             Assert.AreEqual(1, (int)LevelPlayBannerSizeOption.MediumRectangle);
             Assert.AreEqual(2, (int)LevelPlayBannerSizeOption.Adaptive);
@@ -273,6 +274,15 @@ namespace AdsIAPKit.Tests
                 System.Linq.Enumerable.ToArray(System.Linq.Enumerable.SelectMany(adapters, a => a.PackageIds)));
             Assert.IsNull(Editor.KitPackages.AdaptersFor(AdsProviderType.LevelPlay));
             Assert.AreEqual("com.unity.services.levelplay", Editor.KitPackages.ForProvider(AdsProviderType.LevelPlay).Id);
+        }
+
+        [Test]
+        public void UnityAds_UsesAdvertisementLegacyPackageAndDefine()
+        {
+            var package = Editor.KitPackages.ForProvider(AdsProviderType.UnityAds);
+            Assert.AreEqual("com.unity.ads", package.Id);
+            Assert.AreEqual("UNITY_ADS_ENABLED", package.RequiredDefine);
+            Assert.IsNull(Editor.KitPackages.AdaptersFor(AdsProviderType.UnityAds));
         }
     }
 
