@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -368,6 +369,96 @@ namespace AdsIAPKit.Tests
             provider.ShowPrivacyOptions(() => closed = true);
             Assert.IsFalse(provider.IsPrivacyOptionsRequired);
             Assert.IsTrue(closed);
+        }
+    }
+
+    public class AdsStartGateTests
+    {
+        private List<string> _steps;
+        private bool _attNeeded;
+        private Action _attAnswer;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _steps = new List<string>();
+            _attNeeded = true;
+            _attAnswer = null;
+        }
+
+        private AdsStartGate CreateGate() => new AdsStartGate(
+            () => _attNeeded,
+            done => { _steps.Add("att"); _attAnswer = () => { _attNeeded = false; done(); }; },
+            () => _steps.Add("sdk"));
+
+        [Test]
+        public void WithConsent_AsksAttAfterTheForm_ThenStartsSdk()
+        {
+            var gate = CreateGate();
+            gate.OnConsent(true);   // update and form done
+            CollectionAssert.AreEqual(new[] { "att" }, _steps, "SDK must wait for the ATT answer");
+
+            _attAnswer();
+            CollectionAssert.AreEqual(new[] { "att", "sdk" }, _steps);
+        }
+
+        [Test]
+        public void EarlyConsentReport_WaitsForTheFormBeforeAtt()
+        {
+            var gate = CreateGate();
+            gate.OnConsent(false);  // consent from an earlier session
+            CollectionAssert.IsEmpty(_steps);
+
+            gate.OnConsent(true);
+            _attAnswer();
+            CollectionAssert.AreEqual(new[] { "att", "sdk" }, _steps);
+        }
+
+        [Test]
+        public void AttIsRequestedAtMostOnce()
+        {
+            var gate = CreateGate();
+            gate.OnConsent(true);
+            gate.OnConsent(true);
+            CollectionAssert.AreEqual(new[] { "att" }, _steps);
+
+            _attAnswer();
+            gate.OnConsent(true);   // later consent changes still reach the SDK start
+            CollectionAssert.AreEqual(new[] { "att", "sdk", "sdk" }, _steps);
+        }
+
+        [Test]
+        public void AttAlreadyAnswered_StartsSdkOnEarlyReport()
+        {
+            _attNeeded = false;
+            var gate = CreateGate();
+            gate.OnConsent(false);
+            CollectionAssert.AreEqual(new[] { "sdk" }, _steps);
+        }
+
+        [Test]
+        public void WithoutConsent_AsksAttBeforeSdk()
+        {
+            var gate = CreateGate();
+            gate.OnConsent(true);   // what AdsStartGate.Run does when GDPR Consent is off
+            CollectionAssert.AreEqual(new[] { "att" }, _steps);
+            _attAnswer();
+            CollectionAssert.AreEqual(new[] { "att", "sdk" }, _steps);
+        }
+
+        [Test]
+        public void InTheEditor_NoAttRequest_SdkStartsAtOnce()
+        {
+            var config = ScriptableObject.CreateInstance<AdsConfig>();
+            try
+            {
+                config.enableATT = true;
+                Assert.IsFalse(AttTracking.IsRequestNeeded(config));
+                var started = 0;
+                AdsStartGate.Run(config, () => started++);
+                Assert.AreEqual(1, started);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
         }
     }
 }

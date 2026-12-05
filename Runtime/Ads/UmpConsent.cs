@@ -28,11 +28,18 @@ namespace AdsIAPKit
         /// session already allows ads, and again once the update and the form are done (also after an error).
         /// Check <see cref="CanRequestAds"/> in it, and make the work it starts safe to run twice.
         /// </summary>
-        public static void Gather(Action onConsentChanged)
+        public static void Gather(Action onConsentChanged) =>
+            Gather(onConsentChanged == null ? (Action<bool>)null : _ => onConsentChanged());
+
+        /// <summary>
+        /// Same as <see cref="Gather(Action)"/>, but tells the callback which report it is: false for the early
+        /// one (consent from an earlier session), true once the update and the form are done.
+        /// </summary>
+        internal static void Gather(Action<bool> onConsentChanged)
         {
 #if ADMOB_ENABLED
             // Consent from a previous session lets ads start without waiting for the form.
-            if (ConsentInformation.CanRequestAds()) onConsentChanged?.Invoke();
+            if (ConsentInformation.CanRequestAds()) onConsentChanged?.Invoke(false);
 
             ConsentInformation.Update(new ConsentRequestParameters(), updateError =>
                 AdsManager.RunOnMainThread(() =>
@@ -40,7 +47,7 @@ namespace AdsIAPKit
                     if (updateError != null)
                     {
                         Debug.LogWarning($"[AdsIAPKit] Consent info update failed: {updateError.Message}");
-                        onConsentChanged?.Invoke();
+                        onConsentChanged?.Invoke(true);
                         return;
                     }
 
@@ -49,13 +56,13 @@ namespace AdsIAPKit
                         {
                             if (formError != null)
                                 Debug.LogWarning($"[AdsIAPKit] Consent form failed: {formError.Message}");
-                            onConsentChanged?.Invoke();
+                            onConsentChanged?.Invoke(true);
                         }));
                 }));
 #else
             Debug.LogWarning("[AdsIAPKit] GDPR Consent needs Google UMP from the Google Mobile Ads package " +
                              "(com.google.ads.mobile). No consent form is shown.");
-            onConsentChanged?.Invoke();
+            onConsentChanged?.Invoke(true);
 #endif
         }
 

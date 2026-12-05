@@ -187,7 +187,15 @@ privacyButton.onClick.AddListener(() => AdsManager.Instance.ShowPrivacyOptions()
 
 ### iOS App Tracking Transparency
 
-With **ATT** on and `com.unity.ads.ios-support` installed, the kit requests tracking permission at startup and writes `NSUserTrackingUsageDescription` to `Info.plist` during the iOS build.
+With **ATT** on and `com.unity.ads.ios-support` installed, the kit requests tracking permission when ads start and writes `NSUserTrackingUsageDescription` to `Info.plist` during the iOS build.
+
+The kit follows Google's recommended order:
+
+1. **UMP consent** (when GDPR Consent is on): the consent form, and Google's IDFA explainer if you created one under **Privacy & messaging**.
+2. **ATT prompt**, once the consent form is done and only if the player has not answered it yet. It is asked once per launch.
+3. **Ads SDK start** and the first ad requests, after the player answers the ATT prompt (or after 30 seconds without an answer).
+
+With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after the answer. A player whose consent and ATT answer are already stored starts ads at once. Android and the Editor are unchanged: there is no ATT prompt.
 
 ## API reference
 

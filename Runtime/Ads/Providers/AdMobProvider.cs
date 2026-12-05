@@ -35,11 +35,12 @@ namespace AdsIAPKit
             _testMode = config.enableTestMode;
 
 #if ADMOB_ENABLED
-            if (config.enableGDPRConsent) GatherConsent();
-            else StartSdk();
+            // UMP consent (when on) → ATT prompt (iOS) → SDK start, in the order Google recommends.
+            AdsStartGate.Run(config, config.enableGDPRConsent ? (Action)StartSdkIfConsented : StartSdk);
 #else
             Debug.LogWarning("[AdsIAPKit] AdMob SDK not found. " +
                              "Import 'Google Mobile Ads Unity Plugin' and rebuild.");
+            AttTracking.RequestIfNeeded(config);
             IsInitialized = Application.isEditor; // stub mode only in the Editor, never grant free rewards in a build
 #endif
         }
@@ -49,8 +50,6 @@ namespace AdsIAPKit
 
         // ── Consent (UMP) ──────────────────────────────────────────────────────
         // Google requires consent from EEA/UK users before ads are requested.
-        private void GatherConsent() => UmpConsent.Gather(StartSdkIfConsented);
-
         private void StartSdkIfConsented()
         {
             if (UmpConsent.CanRequestAds) StartSdk();

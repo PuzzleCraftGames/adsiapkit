@@ -176,7 +176,7 @@ This opens AdMob's **Ad Inspector** or the **LevelPlay Test Suite**. They list e
 
 ### 3.6 iOS App Tracking Transparency
 
-**Ads → 🔒 iOS App Tracking Transparency.** With **Request ATT** on, install the **iOS 14 Advertising Support** package from the row that appears. The kit asks for permission at startup and writes your **Usage Description** to `Info.plist` during the iOS build.
+**Ads → 🔒 iOS App Tracking Transparency.** With **Request ATT** on, install the **iOS 14 Advertising Support** package from the row that appears. The kit asks for permission when ads start, after the UMP consent form when GDPR Consent is on, and starts the ads SDK once the player answers. It writes your **Usage Description** to `Info.plist` during the iOS build.
 
 ---
 

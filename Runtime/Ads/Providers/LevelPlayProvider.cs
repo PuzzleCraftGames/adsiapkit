@@ -31,11 +31,12 @@ namespace AdsIAPKit
 
 #if LEVELPLAY_ENABLED
             // Google requires consent from EEA/UK users before ads are requested. UMP is a Google-certified
-            // consent platform: gather consent first and only start LevelPlay once it allows ad requests.
-            if (_gdprConsentEnabled) UmpConsent.Gather(StartSdkIfConsented);
-            else StartSdk();
+            // consent platform: gather consent first, then ask for ATT on iOS, and only start LevelPlay once
+            // consent allows ad requests.
+            AdsStartGate.Run(config, _gdprConsentEnabled ? (Action)StartSdkIfConsented : StartSdk);
 #else
             Debug.LogWarning("[AdsIAPKit] LevelPlay SDK not found. Install 'com.unity.services.levelplay' 9.0 or newer.");
+            AttTracking.RequestIfNeeded(config);
             IsInitialized = Application.isEditor; // stub mode only in the Editor, never grant free rewards in a build
 #endif
         }

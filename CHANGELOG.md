@@ -3,6 +3,16 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-05
+
+### Changed
+- **iOS App Tracking Transparency now comes after UMP consent**, in the order Google recommends: UMP consent form (with its IDFA explainer) → ATT prompt → ads SDK start. Before, the ATT prompt was shown when `AdsManager` started, ahead of the consent form. With GDPR Consent on, the ATT prompt is asked once the consent update and form are done, at most once per launch, and only while the player has not answered it. With GDPR Consent off, the ATT prompt still comes before the provider starts.
+- The ads SDK (AdMob or LevelPlay) now waits for the ATT answer before it starts and requests its first ads. The kit polls the ATT status, since the binding has no callback, and starts anyway after 30 seconds (`AttTracking.AnswerTimeoutSeconds`). A returning player whose ATT answer is stored starts ads at once, as before.
+- No change on Android or in the Editor.
+
+### Added
+- `AttTracking.IsRequestNeeded(config)` and `AttTracking.Request(config, onDone)`, which runs `onDone` once the player answers. `AttTracking.RequestIfNeeded(config)` stays.
+
 ## [2.1.0] - 2026-11-30
 
 ### Added

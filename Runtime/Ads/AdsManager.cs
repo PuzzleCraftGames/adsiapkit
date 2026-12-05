@@ -164,15 +164,16 @@ namespace AdsIAPKit
 
             _config = settings.adsConfig;
             BannerEdge = ResolveBannerEdge(_config);
-            AttTracking.RequestIfNeeded(_config);
             _provider = CreateProvider(_config.activeProvider);
 
             if (_provider == null)
             {
+                AttTracking.RequestIfNeeded(_config);
                 AdsIAPSettings.Log($"No ads provider set or provider is None.");
                 return;
             }
 
+            // The provider asks for ATT itself: after UMP consent when that is on, and before its SDK starts.
             _provider.Initialize(_config);
             AdsIAPSettings.Log($"Initialized provider: {_provider.ProviderName}");
             if (_provider.IsInitialized)
