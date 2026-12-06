@@ -71,14 +71,29 @@ namespace AdsIAPKit
                 return;
             }
 
-            AdsIAPSettings.Log($"[UnityAds] Initialize (test mode: {_settings.testMode})");
-            Advertisement.Initialize(_gameId, _settings.testMode, this);
+            // ATT prompt (iOS) → SDK start. The kit's GDPR Consent (UMP) does not cover Unity Ads.
+            AttTracking.Request(config, StartSdk);
 #else
+            AttTracking.RequestIfNeeded(config);
             Debug.LogWarning("[AdsIAPKit] Unity Ads SDK not found. Install 'com.unity.ads' and define UNITY_ADS_ENABLED.");
             // Stub mode only in the Editor. A build never grants a reward without the SDK.
             IsInitialized = Application.isEditor;
 #endif
         }
+
+#if UNITY_ADS_ENABLED
+        private void StartSdk()
+        {
+            if (Advertisement.isInitialized)
+            {
+                OnInitialized();
+                return;
+            }
+
+            AdsIAPSettings.Log($"[UnityAds] Initialize (test mode: {_settings.testMode})");
+            Advertisement.Initialize(_gameId, _settings.testMode, this);
+        }
+#endif
 
         // ── Banner ─────────────────────────────────────────────────────────────
         public void ShowBanner()

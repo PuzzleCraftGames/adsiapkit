@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [2.3.0] - 2026-12-06
 
 ### Added
-- **Unity Ads** is back as a direct provider (`AdsProviderType.UnityAds`), through the Advertisement Legacy package (`com.unity.ads` 4.0 or newer, detected as `UNITY_ADS_ENABLED`). It shows banner (320x50), interstitial and rewarded ads with no mediation. It is stored as a new value (5), so a config saved with the 2.0.0-era Unity Ads value (2) still loads as no provider. Unity recommends LevelPlay for new games, since direct Unity Ads can earn less from April 2026.
+- **Unity Ads** is back as a direct provider (`AdsProviderType.UnityAds`), through the Advertisement Legacy package (`com.unity.ads` 4.0 or newer, detected as `UNITY_ADS_ENABLED`). It shows banner (320x50), interstitial and rewarded ads with no mediation. It is stored as a new value (5), so a config saved with the 2.0.0-era Unity Ads value (2) still loads as no provider. On iOS it asks for App Tracking Transparency before Unity Ads starts, like the other providers. Unity recommends LevelPlay for new games, since direct Unity Ads can earn less from April 2026.
 - **Unity Ads (direct)** section in the setup window's Ads tab: Game IDs, Unity Ads test mode, placement IDs per format, banner position and **Set as Active Provider**.
 - Setup Guide and README: how to get the LevelPlay app key and ad units, set up Unity Ads, AdMob and Meta as LevelPlay networks (manual Unity Ads steps, since bidder auto-setup does not work on the new Unity dashboard), register test devices, and fix an ad-blocking DNS.
 
