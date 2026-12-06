@@ -2,8 +2,8 @@
 
 One API for mobile ads and in-app purchases in Unity. Pick an ad network in a setup window, call `AdsManager` and `IAPManager` from your game, and switch networks later without touching game code.
 
-- **Ads:** banner, interstitial and rewarded through AdMob or Unity LevelPlay (formerly IronSource)
-- **Mediation:** AdMob, LevelPlay and Meta Audience Network bid against each other through either provider
+- **Ads:** banner, interstitial and rewarded through AdMob, Unity LevelPlay (formerly IronSource) or Unity Ads directly
+- **Mediation:** AdMob, LevelPlay and Meta Audience Network bid against each other through AdMob or LevelPlay, and LevelPlay adds Unity Ads
 - **IAP:** Unity IAP 5 with a product catalog editor (templates, store ID checks, CSV), restore, localized prices and purchases that are never lost
 - **Shop UI:** uGUI components that build a shop from the catalog, with prices, badges, owned state and restore
 - **One-click setup:** the setup window shows the SDKs your settings need and installs them, scoped registries included
@@ -76,11 +76,16 @@ Pick an ad network and turn on IAP in the setup window: it lists the packages yo
 | In-app purchases | `com.unity.purchasing` 5.0+ | `UNITY_IAP_ENABLED` |
 | AdMob | `com.google.ads.mobile` (Google Mobile Ads, UPM/OpenUPM) | `ADMOB_ENABLED` |
 | LevelPlay | `com.unity.services.levelplay` 9.0+ | `LEVELPLAY_ENABLED` |
+| Unity Ads (direct) | `com.unity.ads` 4.0+ (Advertisement Legacy) | `UNITY_ADS_ENABLED` |
 | iOS ATT prompt | `com.unity.ads.ios-support` | `ATT_SUPPORT_ENABLED` |
 
 > AdMob must be installed as a **UPM package**. The old `.unitypackage` import does not set `ADMOB_ENABLED`.
 
 **Mediation:** with AdMob active, **Ads → Mediation** installs the LevelPlay (IronSource) and Meta Audience Network adapters. With LevelPlay active, install the AdMob and Meta adapters from LevelPlay's Network Manager. Then add the networks in the provider's dashboard; no code changes. Meta Audience Network serves bids only through mediation, so it is never an active provider of its own. See the [guide](Documentation~/SetupGuide.md#32-mediation).
+
+**LevelPlay dashboard:** create the app and its banner, interstitial and rewarded ad units at [platform.ironsrc.com](https://platform.ironsrc.com) to get the app key and ad unit IDs. Unity Cloud's Monetization section is the Unity Ads dashboard and has no app keys. Then set up **Unity Ads** under **Setup → Networks**: ironSource Ads stopped serving its own ads on 30 April 2026, so without Unity Ads LevelPlay fills few ads. Bidder auto-setup does not work for accounts on the new Unity dashboard, so use the manual steps in the [guide](Documentation~/SetupGuide.md#levelplay-mediation).
+
+**Unity Ads directly:** the **Unity Ads** provider shows Unity Ads with no mediation, through the Advertisement Legacy package. Unity recommends LevelPlay for new games, since direct Unity Ads can earn less from April 2026. Use it when you want only Unity Ads with no mediation setup. See the [guide](Documentation~/SetupGuide.md#unity-ads-direct).
 
 ### 3. Configure
 
@@ -171,7 +176,7 @@ Granting still happens in `PurchaseHandler`. See the [guide](Documentation~/Setu
 
 ### Privacy (GDPR / UMP)
 
-With **GDPR Consent (UMP)** on, the kit asks Google whether consent is needed and shows Google's consent form before any ad is requested. This works with both providers:
+With **GDPR Consent (UMP)** on, the kit asks Google whether consent is needed and shows Google's consent form before any ad is requested. This works with AdMob and LevelPlay (the Unity Ads provider does not use it yet; see the [guide](Documentation~/SetupGuide.md#unity-ads-direct)):
 
 - **AdMob** starts once consent allows ad requests.
 - **LevelPlay** starts once consent allows ad requests, and the kit passes the player's choice to LevelPlay (`LevelPlayPrivacySettings.SetGDPRConsent`), which forwards it to the mediated networks.
@@ -236,9 +241,10 @@ Static events: `OnIAPInitialized`, `OnPurchaseSuccess(id)`, `OnPurchaseFailure(i
 |---|---|---|---|---|---|
 | AdMob | ✓ | ✓ | ✓ | ✓ | Stable |
 | LevelPlay | ✓ | ✓ | ✓ | ✓ (needs `com.google.ads.mobile`) | Preview (LevelPlay 9 API) |
+| Unity Ads (direct) | ✓ (320x50) | ✓ | ✓ | | Preview (Advertisement Legacy) |
 | Meta Audience Network | through AdMob or LevelPlay mediation | | | | |
 
-**Preview** networks have not yet been tested against the current SDK releases. Test them in your project before shipping. Unity Ads and AppLovin MAX were removed as providers in 2.0.0; see the [changelog](CHANGELOG.md) to migrate.
+**Preview** networks have not yet been tested against the current SDK releases. Test them in your project before shipping. AppLovin MAX was removed as a provider in 2.0.0; see the [changelog](CHANGELOG.md) to migrate. Unity Ads was removed in 2.0.0 and is back as a provider of its own, stored as a new value, so a config saved with the old Unity Ads value still loads as no provider.
 
 ## Testing in the Editor
 

@@ -13,6 +13,7 @@ namespace AdsIAPKit.Editor
         // Foldout states
         private bool _admobFold     = true;
         private bool _levelPlayFold = false;
+        private bool _unityAdsFold  = false;
         private bool _mediationFold = true;
 
         private Vector2 _scroll;
@@ -41,6 +42,8 @@ namespace AdsIAPKit.Editor
             DrawAdMobSection();
             DrawSeparator();
             DrawLevelPlaySection();
+            DrawSeparator();
+            DrawUnityAdsSection();
 
             GUILayout.Space(20);
             EditorGUILayout.EndScrollView();
@@ -116,9 +119,9 @@ namespace AdsIAPKit.Editor
                         break;
 
                     case AdsProviderType.UnityAds:
-                        GUILayout.Label("Unity Ads runs directly, with no mediation adapters. Enter the Game ID for each " +
-                                        "platform from the Unity Monetization Dashboard (Settings > Game IDs). Turn Test Mode " +
-                                        "off for a release build. Unity recommends LevelPlay mediation for new integrations.",
+                        GUILayout.Label("Unity Ads runs directly, with no mediation adapters. Enter the Game IDs and placement " +
+                                        "IDs in the Unity Ads section below: find them in Unity Cloud under Monetization → Apps " +
+                                        "and Monetization → Placements. Unity recommends LevelPlay mediation for new integrations.",
                                         EditorStyles.wordWrappedMiniLabel);
                         break;
                 }
@@ -333,6 +336,71 @@ namespace AdsIAPKit.Editor
                         _cfg.activeProvider = AdsProviderType.LevelPlay;
                         MarkDirty();
                     }
+                }
+            }
+
+            if (EditorGUI.EndChangeCheck()) MarkDirty();
+            EditorGUI.indentLevel--;
+        }
+
+        // ── Unity Ads ──────────────────────────────────────────────────────────
+        private void DrawUnityAdsSection()
+        {
+            var cfg = _cfg.unityAds;
+            _unityAdsFold = EditorGUILayout.Foldout(_unityAdsFold, "", true);
+            var lastRect = GUILayoutUtility.GetLastRect();
+            GUI.Label(new Rect(lastRect.x + 14, lastRect.y, 320, lastRect.height),
+                      $"⚫  Unity Ads (direct){(_cfg.activeProvider == AdsProviderType.UnityAds ? " ★ ACTIVE" : "")}", HeaderStyle());
+
+            if (!_unityAdsFold) return;
+
+            EditorGUI.indentLevel++;
+            EditorGUI.BeginChangeCheck();
+
+            GUILayout.Label("Game IDs (Unity Cloud → Monetization → Apps)", SectionStyle());
+            cfg.androidGameId = EditorGUILayout.TextField("Android Game ID", cfg.androidGameId);
+            cfg.iosGameId     = EditorGUILayout.TextField("iOS Game ID",     cfg.iosGameId);
+            cfg.testMode      = EditorGUILayout.Toggle(
+                new GUIContent("Unity Ads Test Mode", "Serves Unity's test ads. Separate from the kit's Test Mode. Turn off for release."),
+                cfg.testMode);
+            if (_cfg.activeProvider == AdsProviderType.UnityAds && cfg.testMode)
+                EditorGUILayout.HelpBox("Unity Ads Test Mode is on. Turn it off before publishing.", MessageType.Warning);
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Banner", SectionStyle());
+            cfg.bannerEnabled = EditorGUILayout.Toggle("Banner Enabled", cfg.bannerEnabled);
+            if (cfg.bannerEnabled)
+            {
+                cfg.androidBannerId = EditorGUILayout.TextField("Android Placement", cfg.androidBannerId);
+                cfg.iosBannerId     = EditorGUILayout.TextField("iOS Placement",     cfg.iosBannerId);
+                cfg.bannerPosition  = (UnityAdsBannerAnchor)EditorGUILayout.EnumPopup("Position", cfg.bannerPosition);
+            }
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Interstitial", SectionStyle());
+            cfg.interstitialEnabled = EditorGUILayout.Toggle("Interstitial Enabled", cfg.interstitialEnabled);
+            if (cfg.interstitialEnabled)
+            {
+                cfg.androidInterstitialId = EditorGUILayout.TextField("Android Placement", cfg.androidInterstitialId);
+                cfg.iosInterstitialId     = EditorGUILayout.TextField("iOS Placement",     cfg.iosInterstitialId);
+            }
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Rewarded", SectionStyle());
+            cfg.rewardedEnabled = EditorGUILayout.Toggle("Rewarded Enabled", cfg.rewardedEnabled);
+            if (cfg.rewardedEnabled)
+            {
+                cfg.androidRewardedId = EditorGUILayout.TextField("Android Placement", cfg.androidRewardedId);
+                cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Placement",     cfg.iosRewardedId);
+            }
+
+            if (_cfg.activeProvider != AdsProviderType.UnityAds)
+            {
+                GUILayout.Space(4);
+                if (GUILayout.Button("Set as Active Provider", GUILayout.Height(24)))
+                {
+                    _cfg.activeProvider = AdsProviderType.UnityAds;
+                    MarkDirty();
                 }
             }
 

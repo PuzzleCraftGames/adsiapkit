@@ -6,6 +6,7 @@
         "Unity.Purchasing.Stores",
         "Unity.Advertisement.IosSupport",
         "Unity.LevelPlay",
+        "UnityEngine.Advertisements",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
     ],
@@ -22,6 +23,7 @@
         { "name": "com.unity.services.levelplay", "expression": "9.0.0", "define": "LEVELPLAY_ENABLED" },
         { "name": "com.unity.services.levelplay", "expression": "9.6.0", "define": "LEVELPLAY_9_6" },
         { "name": "com.unity.ads.ios-support",  "expression": "1.0.0", "define": "ATT_SUPPORT_ENABLED" },
+        { "name": "com.unity.ads",              "expression": "4.0.0", "define": "UNITY_ADS_ENABLED" },
         { "name": "com.unity.ugui",             "expression": "1.0.0", "define": "ADSIAPKIT_UGUI" },
         { "name": "com.unity.ugui",             "expression": "2.0.0", "define": "ADSIAPKIT_TMP" },
         { "name": "com.unity.textmeshpro",      "expression": "3.0.0", "define": "ADSIAPKIT_TMP" }

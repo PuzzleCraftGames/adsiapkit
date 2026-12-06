@@ -73,6 +73,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 | In-app purchases | `com.unity.purchasing` 5.0+ | Unity | `UNITY_IAP_ENABLED` |
 | AdMob | `com.google.ads.mobile` | OpenUPM (`com.google`) | `ADMOB_ENABLED` |
 | LevelPlay (IronSource) | `com.unity.services.levelplay` 9.0+ | Unity | `LEVELPLAY_ENABLED` |
+| Unity Ads (direct) | `com.unity.ads` 4.0+ (Advertisement Legacy) | Unity | `UNITY_ADS_ENABLED` |
 | iOS ATT prompt | `com.unity.ads.ios-support` | Unity | `ATT_SUPPORT_ENABLED` |
 
 > **LevelPlay is in preview.** The provider uses the LevelPlay 9 API (`LevelPlay.Init`, `LevelPlayBannerAd`, `LevelPlayInterstitialAd`, `LevelPlayRewardedAd`) and has not yet been tested on a device. LevelPlay needs an ad unit ID per format from the LevelPlay dashboard, as well as the app key.
@@ -91,9 +92,39 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
 | GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
 
-Then open the network's section (**🟠 AdMob** or **🟣 LevelPlay**), turn it on, and enter your app ID (AdMob) or app key (LevelPlay) and the ad unit IDs for Android and iOS.
+For AdMob or LevelPlay, open the network's section (**🟠 AdMob** or **🟣 LevelPlay**), turn it on, and enter your app ID (AdMob) or app key (LevelPlay) and the ad unit IDs for Android and iOS.
 
 **AdMob only:** also enter the app IDs in **Assets → Google Mobile Ads → Settings**. Google's SDK reads them from there at build time.
+
+#### Get your LevelPlay app key and ad unit IDs
+
+Apps, app keys and ad units live in the **LevelPlay dashboard** at [platform.ironsrc.com](https://platform.ironsrc.com), where you sign in with your Unity ID. The **Monetization** section of the Unity Cloud dashboard is the Unity Ads dashboard: it shows Game IDs and placements, not LevelPlay app keys. You need it later, to set up Unity Ads as a network (section 3.2).
+
+1. **Apps → Add app.** Choose **Not live yet** if the game is not in a store, enter the name, pick the platform, and answer **COPPA**: *Not directed* unless the game is made for children under 13.
+2. Press **Save and set up ad units**. The app key appears next to the app in the **Apps** list.
+3. On the **Ad units** page, press **Create ad unit** once for each format: **Banner**, **Interstitial** and **Rewarded**. A rewarded unit asks for a reward name and amount. The kit grants rewards in your code, so any value works, for example `Reward` × 1.
+4. Copy the app key and the three ad unit IDs into the kit's **🟣 LevelPlay** section.
+
+Each platform is its own app in LevelPlay, so Android and iOS each have their own app key and ad unit IDs.
+
+#### Unity Ads (direct)
+
+The **Unity Ads** provider shows Unity Ads on its own, with no mediation, through the Advertisement Legacy package (`com.unity.ads`). Unity recommends LevelPlay for new games, since direct Unity Ads can earn less from April 2026. LevelPlay can also bid Unity Ads against other networks (section 3.2). Pick this provider only when you want Unity Ads alone.
+
+1. **Ads → General Settings → Active Provider → Unity Ads**, then press **Install** for `com.unity.ads`.
+2. In Unity Cloud, go to **Monetization → Apps → Add app** and create the game for each platform. Then use **Placements → Create placement** to add banner, interstitial and rewarded placements. The app page shows the **Game ID**, and the placements page shows each placement ID.
+3. Open the **⚫ Unity Ads (direct)** section and fill it in:
+
+   | Field | Value |
+   |---|---|
+   | Android / iOS Game ID | The Game ID of each platform's app |
+   | Unity Ads Test Mode | Serves test ads. This is Unity Ads' own switch, separate from the kit's **Test Mode**. Turn it off for release |
+   | Banner / Interstitial / Rewarded placements | The placement IDs. The defaults (`Banner_Android`, `Interstitial_Android`, …) only work if your placements use those names |
+   | Position | Top or bottom. Unity Ads offers only the 320x50 banner |
+
+What this provider does not do yet: **GDPR Consent (UMP)**, `ShowPrivacyOptions()`, `OpenAdDebugger()` and `OnImpressionRevenue`. If your game needs consent in the EEA/UK, use AdMob or LevelPlay, or pass consent to Unity Ads yourself with its `MetaData` API (`gdpr.consent`).
+
+> If platform.ironsrc.com does not load (for example `ERR_CONNECTION_REFUSED`), an ad-blocking DNS on your network is blocking it. Router filters and Pi-hole lists often do. Switch your computer to a public DNS such as `8.8.8.8`. The same block stops ads loading on a phone on that network, so set the phone's **Private DNS** to `dns.google` while testing.
 
 ### 3.2 Mediation
 
@@ -112,7 +143,23 @@ Open **Ads → 🔀 Mediation**. What you see depends on the active network.
 
 #### LevelPlay mediation
 
-LevelPlay installs adapters with its own Network Manager. Press **Open LevelPlay Network Manager** and install the **Google AdMob** and **Meta Audience Network** adapters; if your LevelPlay version uses a different menu, the button opens LevelPlay's documentation instead. Then turn the networks on for your ad units in the LevelPlay dashboard.
+LevelPlay installs adapters with its own Network Manager. Press **Open LevelPlay Network Manager** and install the **Google AdMob** and **Meta Audience Network** adapters; if your LevelPlay version uses a different menu, the button opens LevelPlay's documentation instead. The **Unity Ads** adapter comes with LevelPlay.
+
+Then set up each network in the LevelPlay dashboard under **Setup → Networks**. A network you have not set up shows a **Setup** button there and never bids.
+
+**Unity Ads (set this up first).** ironSource Ads stopped serving its own ads on 30 April 2026. The ironSource Exchange still bids, but Unity Ads is now Unity's main network in LevelPlay. Without it, fill is low.
+
+1. **Link the account.** In **Networks → Unity Ads → Setup**, turn **Bidder auto-setup** off: it is not available for accounts on the new Unity dashboard. Enter:
+   - **Organization Core ID**: Unity Cloud → **Monetization → Settings → Organization**.
+   - **API Key**: Unity Cloud → **Monetization → Settings → API management → Monetization Stats API Access**.
+2. **Create the game in Unity Ads.** In Unity Cloud → **Monetization → Apps → Add app**, tick **I don't have a store URL yet** if needed, and pick the platform. Then go to **Placements → Create placement**, choose the app, and keep all three formats. The last step shows the **Game ID** and a placement ID per format.
+3. **Add the instances.** In LevelPlay → **Setup → Instances**, choose your app and open **UnityAds**. Enter the Game ID, then use **Add instance** to add one per format with its placement ID. Leave the mediation group on **All Countries**, then save.
+
+**Google AdMob.** In **Networks → Google AdMob → Setup**, press **Log in with Google** and pick the Google account that owns your AdMob account. This sets up AdMob bidding for you. The manual fields (Client ID, Client Secret, Refresh Token) need a Google Cloud API project. Also enter your AdMob app ID in LevelPlay's mediated network settings in Unity (`Assets/LevelPlay/Resources/LevelPlayMediatedNetworkSettings.asset`). The AdMob SDK closes the app at launch when it is missing.
+
+**Meta Audience Network.** Create the app in Meta's Monetization Manager, then set it up in **Networks → Meta Audience Network**. Meta usually fills only once the game is live in a store.
+
+Finally, open **Management → Mediation** and check that each ad unit's group lists every network you set up.
 
 #### Meta Audience Network
 
@@ -529,7 +576,7 @@ In a build, a missing SDK reports "not initialized", so nothing is ever granted 
 ### Ads on a device
 
 - Keep **Test Mode** and **Use Google Test IDs** on. Clicking real ads on your own app can get your AdMob account suspended.
-- For mediation, register your device as a test device and use `OpenAdDebugger()` (section 3.5).
+- For mediation, register your device as a test device and use `OpenAdDebugger()` (section 3.5). With LevelPlay, add it under **Setup → Test devices** in the LevelPlay dashboard, and for Unity Ads under **Monetization → Settings → Test device** in Unity Cloud.
 
 ### Purchases on Android
 
@@ -550,6 +597,7 @@ In a build, a missing SDK reports "not initialized", so nothing is ever granted 
 - [ ] AdMob app IDs set in **Assets → Google Mobile Ads → Settings**
 - [ ] A consent message published in AdMob **Privacy & messaging**, and a Privacy settings button in your game
 - [ ] Mediation groups (AdMob) or network settings (LevelPlay) set up for every installed adapter
+- [ ] LevelPlay: Unity Ads set up under **Networks**, with an instance for every ad unit
 - [ ] `app-ads.txt` published on your developer website
 - [ ] The IAP catalog check shows no errors
 - [ ] Every enabled product exists and is active in both stores with the same ID and type
@@ -568,6 +616,9 @@ In a build, a missing SDK reports "not initialized", so nothing is ever granted 
 | Package installed but the window still says missing | Wait for the recompile to finish. LevelPlay needs version 9.0 or newer |
 | Ads never initialize on a device | AdMob app IDs missing from Google Mobile Ads Settings, or consent not given (check the log with Verbose Logs on) |
 | A mediation network never fills | The adapter is missing (check `OpenAdDebugger()`), or the network is not in a mediation group / not turned on in the dashboard |
+| Log says "Unity Ads Game ID is empty" | The Unity Ads provider is active but the Game ID for this platform is blank. Fill it in under **⚫ Unity Ads (direct)** in the Ads tab (section 3.1) |
+| LevelPlay fills very few ads | Only ironSource is set up. Set up Unity Ads (and AdMob) under **Setup → Networks** (section 3.2) |
+| The LevelPlay dashboard does not load, or ads never load on your Wi-Fi | An ad-blocking DNS on the network blocks LevelPlay's domains. Use a public DNS such as `8.8.8.8` on the computer and Private DNS `dns.google` on the phone |
 | Shop shows `…` forever on a device | IAP did not initialize: Unity IAP not installed, IAP disabled, or no internet. With **Initialize IAP** off on the shop, call `IAPManager.Instance.InitializeFromSettings()` yourself |
 | Card shows `Unavailable` | The product's ID or type does not match the store, or it is not active (see 5.3) |
 | Purchase succeeded but nothing was granted | `PurchaseHandler` was not set, or returned `false`. The purchase is delivered again on the next launch |
