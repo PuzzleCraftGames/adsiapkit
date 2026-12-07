@@ -24,6 +24,7 @@ namespace AdsIAPKit
 
         private UnityAdsSettings _settings;
         private string _gameId;
+        private bool _testMode;
 
         // Delay before retrying a failed ad load.
         private const float RetryDelay = 30f;
@@ -47,6 +48,7 @@ namespace AdsIAPKit
         public void Initialize(AdsConfig config)
         {
             _settings = config.unityAds;
+            _testMode = config.enableTestMode;
             _gameId = PlatformValue(_settings.androidGameId, _settings.iosGameId);
             _interstitialId = PlatformValue(_settings.androidInterstitialId, _settings.iosInterstitialId);
             _rewardedId = PlatformValue(_settings.androidRewardedId, _settings.iosRewardedId);
@@ -90,8 +92,8 @@ namespace AdsIAPKit
                 return;
             }
 
-            AdsIAPSettings.Log($"[UnityAds] Initialize (test mode: {_settings.testMode})");
-            Advertisement.Initialize(_gameId, _settings.testMode, this);
+            AdsIAPSettings.Log($"[UnityAds] Initialize (test mode: {_testMode})");
+            Advertisement.Initialize(_gameId, _testMode, this);
         }
 #endif
 

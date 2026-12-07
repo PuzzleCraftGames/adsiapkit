@@ -130,9 +130,6 @@ namespace AdsIAPKit
         public string androidGameId = "";
         public string iosGameId     = "";
 
-        [Tooltip("Test mode serves test ads only. Turn it off for a release build.")]
-        public bool testMode = true;
-
         [Header("Banner")]
         public bool   bannerEnabled   = true;
         public string androidBannerId = "Banner_Android";

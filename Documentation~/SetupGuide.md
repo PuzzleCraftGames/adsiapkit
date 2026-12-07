@@ -88,7 +88,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 
 | Setting | Use |
 |---|---|
-| Test Mode | Uses test ad units. Keep it on until release |
+| Test Mode | Serves test ads: Google's test ad units with AdMob, Unity's test ads with Unity Ads. LevelPlay ignores it (register test devices instead). Keep it on until release |
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
 | GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
 
@@ -118,7 +118,6 @@ The **Unity Ads** provider shows Unity Ads on its own, with no mediation, throug
    | Field | Value |
    |---|---|
    | Android / iOS Game ID | The Game ID of each platform's app |
-   | Unity Ads Test Mode | Serves test ads. This is Unity Ads' own switch, separate from the kit's **Test Mode**. Turn it off for release |
    | Banner / Interstitial / Rewarded placements | The placement IDs. The defaults (`Banner_Android`, `Interstitial_Android`, …) only work if your placements use those names |
    | Position | Top or bottom. Unity Ads offers only the 320x50 banner |
 

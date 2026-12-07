@@ -59,7 +59,7 @@ namespace AdsIAPKit.Editor
             _cfg.activeProvider  = (AdsProviderType)EditorGUILayout.EnumPopup(
                 new GUIContent("Active Provider", "Which ad SDK is active at runtime"), _cfg.activeProvider);
             _cfg.enableTestMode  = EditorGUILayout.Toggle(
-                new GUIContent("Test Mode", "Use test/sample ad unit IDs (never ship with this ON)"), _cfg.enableTestMode);
+                new GUIContent("Test Mode", "Serves test ads: Google test IDs for AdMob, Unity's test ads for Unity Ads (never ship with this ON)"), _cfg.enableTestMode);
             _cfg.enableAdsOnStart = EditorGUILayout.Toggle(
                 new GUIContent("Initialize On Start", "Create AdsManager and start the ad SDK when the first scene loads"),
                 _cfg.enableAdsOnStart);
@@ -317,11 +317,6 @@ namespace AdsIAPKit.Editor
             GUILayout.Label("Game IDs (Unity Cloud → Monetization → Apps)", SectionStyle());
             cfg.androidGameId = EditorGUILayout.TextField("Android Game ID", cfg.androidGameId);
             cfg.iosGameId     = EditorGUILayout.TextField("iOS Game ID",     cfg.iosGameId);
-            cfg.testMode      = EditorGUILayout.Toggle(
-                new GUIContent("Unity Ads Test Mode", "Serves Unity's test ads. Separate from the kit's Test Mode. Turn off for release."),
-                cfg.testMode);
-            if (_cfg.activeProvider == AdsProviderType.UnityAds && cfg.testMode)
-                EditorGUILayout.HelpBox("Unity Ads Test Mode is on. Turn it off before publishing.", MessageType.Warning);
 
             DrawSeparator(0.5f, 4f);
             GUILayout.Label("Banner", SectionStyle());
