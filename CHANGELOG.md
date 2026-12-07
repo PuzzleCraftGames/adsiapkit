@@ -3,7 +3,7 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.3.1] - 2026-12-07
 
 ### Changed
 - The setup window's Ads tab shows only the settings of the provider picked in **Active Provider**, below the general, mediation and privacy settings. The other providers' sections, the **Set as Active Provider** buttons, and the unused **Enable AdMob** and **Enable LevelPlay** checkboxes are gone. Settings already saved for other providers are kept.
