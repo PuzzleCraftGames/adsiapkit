@@ -328,7 +328,7 @@ namespace AdsIAPKit.Editor
                     p.alsoRemovesAds = EditorGUILayout.Toggle(new GUIContent("Also Removes Ads", AlsoRemovesAdsHelp), p.alsoRemovesAds);
                     break;
                 case RewardType.RemoveAds:
-                    EditorGUILayout.LabelField(" ", "Your handler should save it and call AdsManager.Instance.DestroyBanner().",
+                    EditorGUILayout.LabelField(" ", "The kit turns banners and interstitials off. No handler code needed.",
                         EditorStyles.wordWrappedMiniLabel);
                     break;
                 case RewardType.Custom:
@@ -394,7 +394,7 @@ namespace AdsIAPKit.Editor
 
         private const string AlsoRemovesAdsHelp =
             "This product also turns ads off, e.g. a big coin pack with No Ads. " +
-            "Your purchase handler grants it: check product.RemovesAds().";
+            "The kit turns ads off (AdsManager.AdsRemoved) once your purchase handler grants the rest.";
 
         private const string TypeHelp =
             "Consumable: can be bought again (coins, hints).\n" +

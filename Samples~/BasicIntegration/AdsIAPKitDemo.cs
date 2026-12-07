@@ -10,7 +10,6 @@ namespace AdsIAPKit.Samples
     public class AdsIAPKitDemo : MonoBehaviour
     {
         private int    _coins;
-        private bool   _adsRemoved;
         private string _status = "Starting…";
 
         private void Start()
@@ -26,7 +25,7 @@ namespace AdsIAPKit.Samples
             AdsManager.OnAdsInitialized += () =>
             {
                 _status = $"Ads ready ({AdsManager.Instance.ProviderName})";
-                if (!_adsRemoved) AdsManager.Instance.ShowBanner();
+                AdsManager.Instance.ShowBanner();   // does nothing once Remove Ads is owned
             };
             // Touching Instance starts the ad SDK if "Initialize On Start" is off.
             _ = AdsManager.Instance;
@@ -38,11 +37,7 @@ namespace AdsIAPKit.Samples
             if (product == null) return false;
 
             if (product.rewardType != RewardType.RemoveAds) _coins += product.GetTotalAmount();
-            if (product.RemovesAds())
-            {
-                _adsRemoved = true;
-                AdsManager.Instance.DestroyBanner();
-            }
+            // Remove Ads needs no code: the kit turns banners and interstitials off once this returns true.
 
             _status = $"Purchased {product.displayName}";
             return true;
@@ -53,7 +48,7 @@ namespace AdsIAPKit.Samples
             GUI.matrix = Matrix4x4.Scale(Vector3.one * Mathf.Max(1f, Screen.dpi / 160f));
             GUILayout.BeginArea(new Rect(16, 16, 320, 900));
 
-            GUILayout.Label($"Coins: {_coins}");
+            GUILayout.Label($"Coins: {_coins}{(AdsManager.AdsRemoved ? "   (ads removed)" : "")}");
             GUILayout.Label(_status);
             GUILayout.Space(8);
 

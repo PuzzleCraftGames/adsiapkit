@@ -512,4 +512,114 @@ namespace AdsIAPKit.Tests
             Assert.AreEqual(RetryBackoff.FirstDelay, backoff.NextDelay());
         }
     }
+
+    public class RemoveAdsTests
+    {
+        private const System.Reflection.BindingFlags StaticPrivate =
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+
+        private bool _hadKey;
+        private int  _savedValue;
+
+        // Clears the cached state and handlers, as entering play mode does.
+        private static void ResetStatics()
+        {
+            typeof(AdsManager).GetMethod("ResetStatics", StaticPrivate).Invoke(null, null);
+            typeof(IAPManager).GetMethod("ResetStatics", StaticPrivate).Invoke(null, null);
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            _hadKey = PlayerPrefs.HasKey(AdsManager.AdsRemovedKey);
+            _savedValue = PlayerPrefs.GetInt(AdsManager.AdsRemovedKey, 0);
+            PlayerPrefs.SetInt(AdsManager.AdsRemovedKey, 0);
+            ResetStatics();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_hadKey) PlayerPrefs.SetInt(AdsManager.AdsRemovedKey, _savedValue);
+            else PlayerPrefs.DeleteKey(AdsManager.AdsRemovedKey);
+            ResetStatics();
+        }
+
+        private static IAPProduct Product(IAPProductType type, RewardType reward, bool alsoRemovesAds = false) =>
+            new IAPProduct { id = "test.product", productType = type, rewardType = reward, alsoRemovesAds = alsoRemovesAds };
+
+        [Test]
+        public void SetAdsRemoved_SavesAndRaisesEvent()
+        {
+            var raised = 0;
+            AdsManager.OnAdsRemovedChanged += () => raised++;
+
+            AdsManager.SetAdsRemoved(true);
+            Assert.IsTrue(AdsManager.AdsRemoved);
+            Assert.AreEqual(1, PlayerPrefs.GetInt(AdsManager.AdsRemovedKey));
+            Assert.AreEqual(1, raised);
+
+            AdsManager.SetAdsRemoved(true);   // no change, no event
+            Assert.AreEqual(1, raised);
+
+            AdsManager.SetAdsRemoved(false);
+            Assert.IsFalse(AdsManager.AdsRemoved);
+            Assert.AreEqual(2, raised);
+        }
+
+        [Test]
+        public void RemoveAds_IsGrantedWithoutPurchaseHandler()
+        {
+            var product = Product(IAPProductType.NonConsumable, RewardType.RemoveAds);
+            Assert.IsTrue(IAPManager.GrantProduct(product.id, product));
+            Assert.IsTrue(AdsManager.AdsRemoved);
+        }
+
+        [Test]
+        public void BundleWithNoAds_RemovesAdsOnlyOnceHandlerGrantsIt()
+        {
+            var product = Product(IAPProductType.Consumable, RewardType.Currency, alsoRemovesAds: true);
+
+            IAPManager.PurchaseHandler = _ => false;
+            Assert.IsFalse(IAPManager.GrantProduct(product.id, product));
+            Assert.IsFalse(AdsManager.AdsRemoved);
+
+            IAPManager.PurchaseHandler = _ => true;
+            Assert.IsTrue(IAPManager.GrantProduct(product.id, product));
+            Assert.IsTrue(AdsManager.AdsRemoved);
+        }
+
+        [Test]
+        public void CoinPack_WithoutHandler_IsNotGranted()
+        {
+            var product = Product(IAPProductType.Consumable, RewardType.Currency);
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("No PurchaseHandler"));
+            Assert.IsFalse(IAPManager.GrantProduct(product.id, product));
+            Assert.IsFalse(AdsManager.AdsRemoved);
+        }
+
+        [Test]
+        public void Subscription_DoesNotRemoveAds()
+        {
+            var product = Product(IAPProductType.Subscription, RewardType.Custom, alsoRemovesAds: true);
+            IAPManager.PurchaseHandler = _ => true;
+            Assert.IsTrue(IAPManager.GrantProduct(product.id, product));
+            Assert.IsFalse(AdsManager.AdsRemoved);
+        }
+
+        [Test]
+        public void SubscriptionThatRemovesAds_IsWarning()
+        {
+            var config = ScriptableObject.CreateInstance<IAPConfig>();
+            try
+            {
+                var product = Product(IAPProductType.Subscription, RewardType.Custom, alsoRemovesAds: true);
+                product.id = "com.game.vip";
+                config.products.Add(product);
+                Assert.IsTrue(config.Validate().Exists(i =>
+                    i.Severity == IAPIssueSeverity.Warning && i.Message.Contains("subscription")));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+    }
 }

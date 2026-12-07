@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Remove Ads is built in.** When a product that removes ads (Reward Type **Remove Ads**, or **Also Removes Ads** ticked) is granted or restored, `AdsManager.AdsRemoved` turns on and is saved in PlayerPrefs. `ShowBanner()` then does nothing and removes a banner on screen, `ShowInterstitial()` runs its callback at once, interstitials stop preloading, and rewarded ads keep working. `AdsManager.SetAdsRemoved(bool)` and `OnAdsRemovedChanged` are public for other ways of removing ads and for UI.
+- A Remove Ads product is granted without a `PurchaseHandler`. Bundles still need the handler to grant their coins; the kit removes the ads once it returns `true`.
+- A Remove Ads bought with an earlier version (marked owned by `IAPManager`) carries over on the first launch.
+- The Ads tab shows whether Remove Ads is owned in the Editor, with a **Reset** button to test buying it again.
+- The catalog check warns about a subscription that removes ads: the kit does not track expiry, so it never turns ads off for a subscription.
+
 ### Changed
 - An ad that fails to load is retried after 30 seconds, then 60, 120 and 240, and then every 5 minutes, instead of every 30 seconds. The wait goes back to 30 seconds once a load succeeds.
 - Calling `IAPManager.Purchase` again for a product whose purchase is still waiting for the store no longer replaces the first callback. The second call gets `false` with `IAPManager.PurchaseInProgressMessage`, and the first caller still gets the result.

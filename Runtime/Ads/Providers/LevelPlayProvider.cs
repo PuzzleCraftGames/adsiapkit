@@ -311,7 +311,7 @@ namespace AdsIAPKit
 
         public void LoadInterstitial()
         {
-            if (!_settings.interstitialEnabled || !IsInitialized) return;
+            if (!_settings.interstitialEnabled || !IsInitialized || AdsManager.AdsRemoved) return;
 #if LEVELPLAY_ENABLED
             if (_interstitial == null)
             {

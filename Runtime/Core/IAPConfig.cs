@@ -84,6 +84,8 @@ namespace AdsIAPKit
                 if ((p.rewardType == RewardType.Currency || p.rewardType == RewardType.Item || p.rewardType == RewardType.Feature) &&
                     string.IsNullOrWhiteSpace(p.rewardId))
                     Warning("Reward ID is empty; your purchase handler cannot tell what to grant.");
+                if (p.RemovesAds() && p.productType == IAPProductType.Subscription)
+                    Warning("The kit does not turn ads off for a subscription, because it does not track expiry. Turn No Ads on and off in your own code.");
                 if (p.alsoRemovesAds && p.rewardType == RewardType.RemoveAds)
                     Warning("Also Removes Ads is redundant on a Remove Ads product.");
                 else if (p.alsoRemovesAds && p.productType == IAPProductType.Consumable)
@@ -145,7 +147,7 @@ namespace AdsIAPKit
         public int        rewardAmount = 100;
         [Tooltip("Extra amount granted on top of Reward Amount, e.g. a +500 coins promotion. Shown as \"1,000 + 500\". 0 = none.")]
         public int        bonusAmount  = 0;
-        [Tooltip("Also removes ads, e.g. a big coin pack with No Ads. Your purchase handler grants it: check RemovesAds().")]
+        [Tooltip("Also removes ads, e.g. a big coin pack with No Ads. The kit turns ads off once your purchase handler grants the rest.")]
         public bool       alsoRemovesAds = false;
 
         [Header("UI")]

@@ -51,6 +51,77 @@ namespace AdsIAPKit
         /// </summary>
         public static event Action              OnBannerLayoutChanged;
 
+        // ── Remove Ads ─────────────────────────────────────────────────────────
+        // Saved on the device. Set by IAPManager when a product that removes ads is granted or restored.
+        /// <summary>PlayerPrefs key that stores <see cref="AdsRemoved"/>.</summary>
+        public const string AdsRemovedKey = "AdsIAPKit_AdsRemoved";
+        private static bool _adsRemovedLoaded;
+        private static bool _adsRemoved;
+
+        /// <summary>
+        /// True once the player owns Remove Ads (or a bundle that includes it). Banners and interstitials
+        /// are then skipped; rewarded ads still work, since players choose to watch them.
+        /// </summary>
+        public static bool AdsRemoved
+        {
+            get
+            {
+                if (!_adsRemovedLoaded) LoadAdsRemoved();
+                return _adsRemoved;
+            }
+        }
+
+        /// <summary>Raised on the main thread when <see cref="AdsRemoved"/> changes.</summary>
+        public static event Action OnAdsRemovedChanged;
+
+        /// <summary>
+        /// Turns banners and interstitials off (true) or back on (false), and saves the choice.
+        /// The kit calls this for you when a Remove Ads product is bought or restored; call it yourself
+        /// only for other ways of removing ads (a promo code, your own server) or to test.
+        /// </summary>
+        public static void SetAdsRemoved(bool removed)
+        {
+            if (!_adsRemovedLoaded) LoadAdsRemoved();
+            PlayerPrefs.SetInt(AdsRemovedKey, removed ? 1 : 0);
+            PlayerPrefs.Save();
+            if (_adsRemoved == removed) return;
+            _adsRemoved = removed;
+            AdsIAPSettings.Log(removed ? "Ads removed: banners and interstitials are off." : "Ads are back on.");
+
+            if (removed)
+            {
+                var provider = _instance != null ? _instance._provider : null;
+                try { provider?.DestroyBanner(); }
+                catch (Exception exception) { Debug.LogException(exception); }
+                SetBannerRequested(false);
+                if (IsBannerLoaded) { IsBannerLoaded = false; BannerHeightPixels = 0f; OnBannerLayoutChanged?.Invoke(); }
+            }
+            else if (_instance != null && _instance.IsInitialized)
+            {
+                _instance._provider.LoadInterstitial();
+            }
+
+            OnAdsRemovedChanged?.Invoke();
+        }
+
+        private static void LoadAdsRemoved()
+        {
+            _adsRemovedLoaded = true;
+            if (PlayerPrefs.HasKey(AdsRemovedKey))
+            {
+                _adsRemoved = PlayerPrefs.GetInt(AdsRemovedKey, 0) == 1;
+                return;
+            }
+
+            // First run with this version: a Remove Ads bought before the kit tracked it is still marked
+            // owned by IAPManager, so carry it over once.
+            var iapConfig = AdsIAPSettings.Instance != null ? AdsIAPSettings.Instance.iapConfig : null;
+            _adsRemoved = iapConfig != null && iapConfig.products.Exists(p =>
+                p != null && IAPManager.KitRemovesAds(p) && PlayerPrefs.GetInt($"IAP_{p.id}", 0) == 1);
+            PlayerPrefs.SetInt(AdsRemovedKey, _adsRemoved ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         // ── Banner layout ──────────────────────────────────────────────────────
         /// <summary>True when the game has asked for a banner (ShowBanner called, not hidden or destroyed).</summary>
         public static bool       IsBannerRequested  { get; private set; }
@@ -112,6 +183,9 @@ namespace AdsIAPKit
             OnRewardedResult = null;
             OnImpressionRevenue = null;
             OnBannerLayoutChanged = null;
+            OnAdsRemovedChanged = null;
+            _adsRemovedLoaded = false;
+            _adsRemoved = false;
             IsBannerRequested = false;
             IsBannerLoaded = false;
             BannerHeightPixels = 0f;
@@ -288,6 +362,11 @@ namespace AdsIAPKit
         // ── Banner ─────────────────────────────────────────────────────────────
         public void ShowBanner()
         {
+            if (AdsRemoved)
+            {
+                AdsIAPSettings.Log("[ShowBanner] Skipped: ads are removed.");
+                return;
+            }
             SetBannerRequested(true);
             if (!CheckReady("ShowBanner")) return;
             _provider.ShowBanner();
@@ -310,6 +389,12 @@ namespace AdsIAPKit
         // ── Interstitial ───────────────────────────────────────────────────────
         public void ShowInterstitial(Action onClosed = null)
         {
+            if (AdsRemoved)
+            {
+                AdsIAPSettings.Log("[ShowInterstitial] Skipped: ads are removed.");
+                onClosed?.Invoke();
+                return;
+            }
             if (!CheckReady("ShowInterstitial")) { onClosed?.Invoke(); return; }
 
             if (!_provider.IsInterstitialReady())
@@ -348,7 +433,7 @@ namespace AdsIAPKit
         }
 
         // ── Helpers ────────────────────────────────────────────────────────────
-        public bool IsInterstitialReady() => _provider?.IsInterstitialReady() ?? false;
+        public bool IsInterstitialReady() => !AdsRemoved && (_provider?.IsInterstitialReady() ?? false);
         public bool IsRewardedReady()     => _provider?.IsRewardedReady()     ?? false;
 
         // ── Privacy (UMP consent) ──────────────────────────────────────────────

@@ -181,7 +181,7 @@ if (AdsManager.Instance.IsRewardedReady())
     AdsManager.Instance.ShowRewarded(rewarded => { if (rewarded) GiveCoins(50); });
 ```
 
-With AdMob, a banner **Size** of **Adaptive** or **SmartBanner** asks for a full-width banner sized to the device. If that request fails, **Fall Back To Standard** (on by default) retries straight away with the standard 320×50 banner. If the standard banner fails too, the kit waits 30 seconds and tries the adaptive size again. A banner shown at the fallback size stays until it is destroyed (a scene change or Remove Ads), and the next banner asks for the adaptive size first.
+With AdMob, a banner **Size** of **Adaptive** or **SmartBanner** asks for a full-width banner sized to the device. If that request fails, **Fall Back To Standard** (on by default) retries straight away with the standard 320×50 banner. If the standard banner fails too, the kit waits (30 seconds at first, longer after each failure in a row) and tries the adaptive size again. A banner shown at the fallback size stays until it is destroyed (a scene change or Remove Ads), and the next banner asks for the adaptive size first.
 
 Add a **Privacy settings** button to your settings screen when consent is on. Google requires one:
 
@@ -223,6 +223,27 @@ This opens AdMob's **Ad Inspector** or the **LevelPlay Test Suite**. They list e
 ### 3.6 iOS App Tracking Transparency
 
 **Ads → 🔒 iOS App Tracking Transparency.** With **Request ATT** on, install the **iOS 14 Advertising Support** package from the row that appears. The kit asks for permission when ads start, after the UMP consent form when GDPR Consent is on, and starts the ads SDK once the player answers. It writes your **Usage Description** to `Info.plist` during the iOS build.
+
+### 3.7 Remove Ads
+
+The kit turns ads off by itself when a player owns Remove Ads. A product removes ads when its Reward Type is **Remove Ads**, or when **Also Removes Ads** is ticked (for example a big coin pack with No Ads). Once your purchase handler grants such a product, or the store restores it on a reinstall or **Restore Purchases**, `AdsManager.AdsRemoved` turns on and is saved on the device. Then:
+
+- `ShowBanner()` does nothing, and a banner already on screen is removed. `BannerSafeArea` gives the space back.
+- `ShowInterstitial(onClosed)` shows nothing and runs `onClosed` at once, so your game flow carries on.
+- Rewarded ads keep working, because players choose to watch them.
+
+A plain **Remove Ads** product needs no purchase handler code. For a bundle, your handler grants the coins and returns `true`, and the kit removes the ads.
+
+Subscriptions are the exception: the kit does not track when they expire, so it never turns ads off for one. The catalog check warns about this. Call `AdsManager.SetAdsRemoved(true)` and `SetAdsRemoved(false)` yourself as the subscription starts and ends.
+
+To react in your UI, for example to hide a Remove Ads button:
+
+```csharp
+removeAdsButton.SetActive(!AdsManager.AdsRemoved);
+AdsManager.OnAdsRemovedChanged += () => removeAdsButton.SetActive(!AdsManager.AdsRemoved);
+```
+
+To test buying it again in the Editor, press **Reset** next to **Remove Ads** in the Ads tab's General Settings.
 
 ---
 
@@ -275,7 +296,7 @@ Each product card has four groups:
 |---|---|---|
 | Currency | Currency ID, Amount | `wallet.Add(rewardId, rewardAmount)` |
 | Item | Item ID, Amount | `inventory.Add(rewardId, rewardAmount)` |
-| Remove Ads | – | Save it, then `AdsManager.Instance.DestroyBanner()` |
+| Remove Ads | – | Nothing: the kit turns ads off (section 3.7) |
 | Feature | Feature ID | `unlocks.Set(rewardId, true)` |
 | Custom | Reward ID, Amount | Anything your handler understands |
 
@@ -362,9 +383,7 @@ public class Purchases : MonoBehaviour
                 Inventory.Add(product.rewardId, product.rewardAmount);
                 break;
             case RewardType.RemoveAds:
-                PlayerPrefs.SetInt("no_ads", 1);
-                AdsManager.Instance.DestroyBanner();
-                break;
+                break;                                // the kit turns ads off (section 3.7)
             case RewardType.Feature:
                 PlayerPrefs.SetInt("feature_" + product.rewardId, 1);
                 break;
@@ -474,7 +493,7 @@ It uses TextMeshPro when your project has it (Unity 6, or the TextMeshPro packag
 | 6000 coins + no ads | Currency `coins` × 6000 | `30% MORE` | `HOT` | no-ads sprite |
 | Remove Ads | Remove Ads (Non-Consumable) | | | |
 
-For the bundles, your `PurchaseHandler` adds the coins **and** turns off ads (see 4.5): the bonus icon only shows it.
+For the bundles, your `PurchaseHandler` adds the coins and the kit turns off ads (see 3.7): the bonus icon only shows it.
 
 ### 5.3 Card states
 

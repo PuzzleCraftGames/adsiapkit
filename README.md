@@ -123,7 +123,9 @@ if (AdsManager.Instance.IsRewardedReady())
 }
 ```
 
-Ads load again by themselves after each show, and a failed load is retried after 30 seconds.
+Ads load again by themselves after each show. A failed load is retried after 30 seconds, then after a longer wait each time (up to 5 minutes).
+
+**Remove Ads is built in.** When a player buys or restores a product that removes ads (a **Remove Ads** product, or a pack with **Also Removes Ads** ticked), `AdsManager.AdsRemoved` turns on and is saved. From then on `ShowBanner()` and `ShowInterstitial()` do nothing (the interstitial callback still runs at once), and rewarded ads keep working. You don't need to write any code for it.
 
 ### In-app purchases
 
@@ -141,12 +143,7 @@ void Start()
 
         if (product.rewardType != RewardType.RemoveAds) AddCoins(product.GetTotalAmount());   // Amount + Bonus Amount
 
-        // Remove Ads itself, or a coin pack with Also Removes Ads ticked.
-        if (product.RemovesAds())
-        {
-            SaveRemoveAds();
-            AdsManager.Instance.DestroyBanner();
-        }
+        // No code for Remove Ads: once this returns true, the kit turns banners and interstitials off.
         return true;
     };
 
@@ -216,14 +213,15 @@ With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after t
 | `IsRewardedReady()`, `ShowRewarded(Action<bool> onResult)` | Rewarded; `true` means the user earned the reward |
 | `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options, with AdMob or LevelPlay |
 | `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Test Mode**), for test builds |
+| `AdsRemoved`, `SetAdsRemoved(bool)` (static) | Whether Remove Ads is owned. The kit sets it when a Remove Ads product is granted; call `SetAdsRemoved` yourself only for other ways of removing ads, or to test |
 
-Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`. Impression revenue is in the ad network's currency, in whole units (not micros).
+Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`, `OnAdsRemovedChanged`. Impression revenue is in the ad network's currency, in whole units (not micros).
 
 ### `IAPManager`
 
 | Member | Description |
 |---|---|
-| `PurchaseHandler` (static) | `Func<string, bool>` that grants a product; required |
+| `PurchaseHandler` (static) | `Func<string, bool>` that grants a product. Required, except in a game that sells only Remove Ads |
 | `Instance.Initialize(IAPConfig)`, `Instance.InitializeFromSettings()` | Connects to the store and fetches products |
 | `Instance.Purchase(id, Action<bool, string>)` | Starts a purchase |
 | `Instance.RestorePurchases()` | Restores purchases (iOS) |

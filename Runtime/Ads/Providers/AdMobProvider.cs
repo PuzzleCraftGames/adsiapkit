@@ -262,7 +262,7 @@ namespace AdsIAPKit
 
         public void LoadInterstitial()
         {
-            if (!_settings.interstitialEnabled) return;
+            if (!_settings.interstitialEnabled || AdsManager.AdsRemoved) return;
 #if UNITY_IOS
             string testId = TestInterstitialIdIOS;
 #else

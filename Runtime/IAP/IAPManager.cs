@@ -56,6 +56,10 @@ namespace AdsIAPKit
         /// A purchase is only confirmed with the store after this returns true; otherwise it stays
         /// pending and is delivered again on the next launch, so the player never loses it.
         /// </summary>
+        /// <remarks>
+        /// Removing ads is done by the kit: once this returns true for a product that removes ads,
+        /// <see cref="AdsManager.AdsRemoved"/> turns on. A Remove Ads product needs no handler at all.
+        /// </remarks>
         public static Func<string, bool> PurchaseHandler { get; set; }
 
 #if UNITY_IAP_ENABLED
@@ -288,20 +292,49 @@ namespace AdsIAPKit
         }
 #endif
 
-        private static bool GrantProduct(string productId)
+        private static bool GrantProduct(string productId) => GrantProduct(productId, FindProduct(productId));
+
+        // Runs PurchaseHandler, then turns ads off for a product that removes them.
+        internal static bool GrantProduct(string productId, IAPProduct product)
         {
-            if (PurchaseHandler == null)
+            bool granted;
+            if (PurchaseHandler != null)
+            {
+                try { granted = PurchaseHandler(productId); }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                    granted = false;
+                }
+            }
+            else if (product != null && product.rewardType == RewardType.RemoveAds && KitRemovesAds(product))
+            {
+                // Remove Ads grants nothing else, so the kit can grant it without a handler.
+                granted = true;
+            }
+            else
             {
                 Debug.LogWarning($"[AdsIAPKit] No PurchaseHandler set, cannot grant {productId}.");
-                return false;
+                granted = false;
             }
 
-            try { return PurchaseHandler(productId); }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
-                return false;
-            }
+            if (granted && product != null && KitRemovesAds(product)) AdsManager.SetAdsRemoved(true);
+            return granted;
+        }
+
+        /// <summary>
+        /// True when the kit turns ads off for this product. Subscriptions are left out: the kit does not
+        /// track their expiry, so No Ads would never end. Handle a subscription's No Ads in your own code.
+        /// </summary>
+        internal static bool KitRemovesAds(IAPProduct product) =>
+            product != null && product.RemovesAds() && product.productType != IAPProductType.Subscription;
+
+        private static IAPProduct FindProduct(string productId)
+        {
+            var config = _instance != null && _instance._config != null
+                ? _instance._config
+                : AdsIAPSettings.Instance != null ? AdsIAPSettings.Instance.iapConfig : null;
+            return config != null ? config.GetProduct(productId) : null;
         }
 
         private static bool IsOwnedOnDevice(string productId) => PlayerPrefs.GetInt($"IAP_{productId}", 0) == 1;

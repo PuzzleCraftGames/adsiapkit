@@ -151,7 +151,7 @@ namespace AdsIAPKit
 
         public void LoadInterstitial()
         {
-            if (!IsInitialized || _interstitialLoading || _interstitialReady) return;
+            if (!IsInitialized || _interstitialLoading || _interstitialReady || AdsManager.AdsRemoved) return;
             if (string.IsNullOrEmpty(_interstitialId)) return;
             _interstitialLoading = true;
             AdsIAPSettings.Log("[UnityAds] LoadInterstitial");

@@ -78,6 +78,50 @@ namespace AdsIAPKit.Editor
 
             if (_cfg.activeProvider == AdsProviderType.None)
                 EditorGUILayout.HelpBox("No active provider selected. Pick one above.", MessageType.Info);
+
+            DrawRemoveAdsStatus();
+        }
+
+        // Remove Ads is saved in PlayerPrefs, so in the Editor it sticks between play sessions.
+        private void DrawRemoveAdsStatus()
+        {
+            var removed = Application.isPlaying
+                ? AdsManager.AdsRemoved
+                : PlayerPrefs.GetInt(AdsManager.AdsRemovedKey, 0) == 1;
+
+            GUILayout.Space(4);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(
+                    new GUIContent("Remove Ads",
+                        "Buying or restoring a product that removes ads turns banners and interstitials off " +
+                        "(AdsManager.AdsRemoved). Rewarded ads keep working. Saved in PlayerPrefs on this device."),
+                    new GUIContent(removed ? "Owned in the Editor: banners and interstitials are off" : "Not owned in the Editor"));
+                using (new EditorGUI.DisabledScope(!removed))
+                {
+                    if (GUILayout.Button(new GUIContent("Reset", "Turn ads back on and forget Remove Ads purchases in the Editor, to test buying it again."),
+                            GUILayout.Width(60)))
+                        ResetRemoveAds();
+                }
+            }
+        }
+
+        private static void ResetRemoveAds()
+        {
+            var iapConfig = AdsIAPSettings.Instance != null ? AdsIAPSettings.Instance.iapConfig : null;
+            if (iapConfig != null)
+            {
+                foreach (var p in iapConfig.products)
+                {
+                    if (p == null || !p.RemovesAds() || p.productType == IAPProductType.Subscription) continue;
+                    PlayerPrefs.DeleteKey($"IAP_{p.id}");
+                    PlayerPrefs.DeleteKey($"IAP_granted_{p.id}");
+                }
+            }
+
+            if (Application.isPlaying) AdsManager.SetAdsRemoved(false);
+            else PlayerPrefs.SetInt(AdsManager.AdsRemovedKey, 0);
+            PlayerPrefs.Save();
         }
 
         // ── Packages & mediation for the active provider ───────────────────────
