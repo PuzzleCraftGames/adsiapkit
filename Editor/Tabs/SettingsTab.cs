@@ -32,7 +32,7 @@ namespace AdsIAPKit.Editor
             GUILayout.Space(6);
 
             var infoStyle = new GUIStyle(EditorStyles.label) { wordWrap = true };
-            GUILayout.Label("AdsIAPKit v2.3.3 — Unified Ads & IAP manager for Unity.", infoStyle);
+            GUILayout.Label("AdsIAPKit v2.4.0 — Unified Ads & IAP manager for Unity.", infoStyle);
             GUILayout.Label("Supports AdMob · LevelPlay · Meta Audience Network (through mediation) · Unity IAP.", infoStyle);
             GUILayout.Space(6);
 

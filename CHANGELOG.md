@@ -3,7 +3,7 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-07
 
 ### Added
 - **App Open ads** with AdMob: **App Open Enabled** and unit IDs in the AdMob section, with Google's test units in Test Mode. They show when the player returns from the background (**Show On Return**, with **Min Seconds Away**) and optionally when the game starts (**Show On Start**, waiting up to **Start Wait**). Returns from the kit's own ads, store purchases, Restore Purchases and the privacy form are left out, and `SkipNextAppOpen()` leaves out the next one. They follow Remove Ads, restart the interstitial timer, and are reloaded after 4 hours. `ShowAppOpen(onClosed)`, `IsAppOpenReady()` and `OnAppOpenClosed` are public. LevelPlay and Unity Ads skip App Open ads.
