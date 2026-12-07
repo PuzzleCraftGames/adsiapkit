@@ -7,7 +7,7 @@ using GoogleMobileAds.Api;
 
 namespace AdsIAPKit
 {
-    public class AdMobProvider : IAdsProvider
+    public class AdMobProvider : IAdsProvider, IAppOpenAdsProvider
     {
         public string ProviderName   => "AdMob";
         public bool   IsInitialized  { get; private set; }
@@ -22,6 +22,8 @@ namespace AdsIAPKit
         private const string TestAdaptiveBannerId   = "ca-app-pub-3940256099942544/9214589741";
         private const string TestAdaptiveBannerIdIOS = "ca-app-pub-3940256099942544/2435281174";
         private const string TestInterstitialId     = "ca-app-pub-3940256099942544/1033173712";
+        private const string TestAppOpenId          = "ca-app-pub-3940256099942544/9257395921";
+        private const string TestAppOpenIdIOS       = "ca-app-pub-3940256099942544/5575463023";
         private const string TestInterstitialIdIOS  = "ca-app-pub-3940256099942544/4411468910";
         private const string TestRewardedId         = "ca-app-pub-3940256099942544/5224354917";
         private const string TestRewardedIdIOS      = "ca-app-pub-3940256099942544/1712485313";
@@ -95,6 +97,7 @@ namespace AdsIAPKit
         {
             if (_settings.interstitialEnabled) LoadInterstitial();
             if (_settings.rewardedEnabled)     LoadRewarded();
+            if (_settings.appOpenEnabled)      LoadAppOpen();
         }
 
         // ── Banner ─────────────────────────────────────────────────────────────
@@ -427,6 +430,114 @@ namespace AdsIAPKit
 #endif
             callback?.Invoke(earned);
             LoadRewarded();
+        }
+
+        // ── App Open ───────────────────────────────────────────────────────────
+        // Google: a loaded App Open ad is only good for 4 hours.
+        private static readonly TimeSpan AppOpenLifetime = TimeSpan.FromHours(4);
+        private readonly RetryBackoff _appOpenRetry = new RetryBackoff();
+        private Action _onAppOpenClosed;
+#if ADMOB_ENABLED
+        private AppOpenAd _appOpenAd;
+        private bool      _appOpenLoading;
+        private DateTime  _appOpenLoadedAt;
+#else
+        private bool _appOpenReady;
+#endif
+
+        public bool IsAppOpenEnabled => _settings != null && _settings.appOpenEnabled;
+
+        public bool IsAppOpenReady()
+        {
+#if ADMOB_ENABLED
+            if (_appOpenAd == null) return false;
+            if (DateTime.UtcNow - _appOpenLoadedAt > AppOpenLifetime)
+            {
+                AdsIAPSettings.Log("[AdMob] App Open ad expired; loading a new one.");
+                _appOpenAd.Destroy();
+                _appOpenAd = null;
+                LoadAppOpen();
+                return false;
+            }
+            return _appOpenAd.CanShowAd();
+#else
+            return _appOpenReady;
+#endif
+        }
+
+        public void LoadAppOpen()
+        {
+            if (!IsAppOpenEnabled || AdsManager.AdsRemoved) return;
+#if UNITY_IOS
+            string testId = TestAppOpenIdIOS;
+#else
+            string testId = TestAppOpenId;
+#endif
+            string id = ResolveId(testId, _settings.androidAppOpenId, _settings.iosAppOpenId);
+
+#if ADMOB_ENABLED
+            if (!IsInitialized || _appOpenLoading || _appOpenAd != null) return;
+            _appOpenLoading = true;
+            AdsIAPSettings.Log($"[AdMob] LoadAppOpen ({id})");
+
+            AppOpenAd.Load(id, new AdRequest(), (ad, error) => AdsManager.RunOnMainThread(() =>
+            {
+                _appOpenLoading = false;
+                if (error != null || ad == null)
+                {
+                    Debug.LogWarning($"[AdsIAPKit] AdMob App Open ad failed to load: {error?.GetMessage()}");
+                    AdsManager.RunDelayed(_appOpenRetry.NextDelay(), LoadAppOpen);
+                    return;
+                }
+
+                _appOpenRetry.Reset();
+                _appOpenAd = ad;
+                _appOpenLoadedAt = DateTime.UtcNow;
+                ad.OnAdFullScreenContentClosed += () => AdsManager.RunOnMainThread(FinishAppOpen);
+                ad.OnAdFullScreenContentFailed += showError => AdsManager.RunOnMainThread(() =>
+                {
+                    Debug.LogWarning($"[AdsIAPKit] AdMob App Open ad failed to show: {showError.GetMessage()}");
+                    FinishAppOpen();
+                });
+                ad.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
+                    AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
+                AdsIAPSettings.Log("[AdMob] App Open ad loaded.");
+            }));
+#else
+            AdsIAPSettings.Log($"[AdMob] LoadAppOpen ({id})");
+            _appOpenReady = true; // stub
+#endif
+        }
+
+        public void ShowAppOpen(Action onClosed)
+        {
+            AdsIAPSettings.Log("[AdMob] ShowAppOpen");
+            if (!IsAppOpenReady())
+            {
+                onClosed?.Invoke();
+                LoadAppOpen();
+                return;
+            }
+
+            _onAppOpenClosed = onClosed;
+#if ADMOB_ENABLED
+            _appOpenAd.Show();
+#else
+            _appOpenReady = false;
+            FinishAppOpen();
+#endif
+        }
+
+        private void FinishAppOpen()
+        {
+            var callback = _onAppOpenClosed;
+            _onAppOpenClosed = null;
+#if ADMOB_ENABLED
+            _appOpenAd?.Destroy();
+            _appOpenAd = null;
+#endif
+            callback?.Invoke();
+            LoadAppOpen();
         }
 
         // ── Helpers ────────────────────────────────────────────────────────────

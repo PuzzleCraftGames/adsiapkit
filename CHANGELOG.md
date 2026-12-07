@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **App Open ads** with AdMob: **App Open Enabled** and unit IDs in the AdMob section, with Google's test units in Test Mode. They show when the player returns from the background (**Show On Return**, with **Min Seconds Away**) and optionally when the game starts (**Show On Start**, waiting up to **Start Wait**). Returns from the kit's own ads, store purchases, Restore Purchases and the privacy form are left out, and `SkipNextAppOpen()` leaves out the next one. They follow Remove Ads, restart the interstitial timer, and are reloaded after 4 hours. `ShowAppOpen(onClosed)`, `IsAppOpenReady()` and `OnAppOpenClosed` are public. LevelPlay and Unity Ads skip App Open ads.
+- `IAppOpenAdsProvider` for networks that can show App Open ads.
 - **Interstitial Limits** in the Ads tab's General Settings: Seconds Between Ads, No Ads For First (s), Show Every Nth Call, Max Per Session, and Rewarded Restarts Timer. `ShowInterstitial` then shows an ad only when the limits allow it, and otherwise runs its callback at once. All are off by default, so games that upgrade behave as before.
 - `ShowInterstitial(onClosed, ignoreLimits)` skips the limits, `IsInterstitialAllowed()` says whether the next call would show an ad, and `InterstitialsShownThisSession` counts them.
 - **Remove Ads is built in.** When a product that removes ads (Reward Type **Remove Ads**, or **Also Removes Ads** ticked) is granted or restored, `AdsManager.AdsRemoved` turns on and is saved in PlayerPrefs. `ShowBanner()` then does nothing and removes a banner on screen, `ShowInterstitial()` runs its callback at once, interstitials stop preloading, and rewarded ads keep working. `AdsManager.SetAdsRemoved(bool)` and `OnAdsRemovedChanged` are public for other ways of removing ads and for UI.
@@ -16,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - An ad that fails to load is retried after 30 seconds, then 60, 120 and 240, and then every 5 minutes, instead of every 30 seconds. The wait goes back to 30 seconds once a load succeeds.
+- `IAPManager.IsPurchaseInProgress` now also counts purchases started without a callback.
 - Calling `IAPManager.Purchase` again for a product whose purchase is still waiting for the store no longer replaces the first callback. The second call gets `false` with `IAPManager.PurchaseInProgressMessage`, and the first caller still gets the result.
 - Without Unity IAP, `RestorePurchases()` logs that `com.unity.purchasing` is needed, instead of "Restore only needed on iOS". In the Editor it raises `OnRestoreSuccess`, and in a build `OnRestoreFailed`, so a shop waiting for the result does not hang.
 

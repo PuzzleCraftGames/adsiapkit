@@ -45,6 +45,7 @@ namespace AdsIAPKit
         public static event Action              OnInterstitialClosed;
         public static event Action<bool>        OnRewardedResult;   // true = rewarded
         public static event Action<double>      OnImpressionRevenue; // for ILRD
+        public static event Action              OnAppOpenClosed;
 
         /// <summary>
         /// Raised on the main thread whenever the banner is requested, loads, hides, or changes height.
@@ -100,6 +101,7 @@ namespace AdsIAPKit
             else if (_instance != null && _instance.IsInitialized)
             {
                 _instance._provider.LoadInterstitial();
+                _instance.AppOpenProvider?.LoadAppOpen();
             }
 
             OnAdsRemovedChanged?.Invoke();
@@ -185,6 +187,7 @@ namespace AdsIAPKit
             OnImpressionRevenue = null;
             OnBannerLayoutChanged = null;
             OnAdsRemovedChanged = null;
+            OnAppOpenClosed = null;
             _adsRemovedLoaded = false;
             _adsRemoved = false;
             IsBannerRequested = false;
@@ -284,6 +287,127 @@ namespace AdsIAPKit
             OnAdsInitialized?.Invoke();
             if (IsBannerRequested)
                 _provider.ShowBanner();
+
+            var appOpen = AppOpenProvider;
+            if (appOpen != null && appOpen.IsAppOpenEnabled)
+            {
+                appOpen.LoadAppOpen();
+                if (_config.appOpen != null && _config.appOpen.showOnColdStart)
+                    StartCoroutine(ShowAppOpenOnColdStart(_config.appOpen.coldStartWaitSeconds));
+            }
+        }
+
+        // ── App Open ───────────────────────────────────────────────────────────
+        private IAppOpenAdsProvider AppOpenProvider => _provider as IAppOpenAdsProvider;
+        private bool     _fullScreenAdOpen;
+        private DateTime _ownAdClosedAt = DateTime.MinValue;
+        private DateTime _pausedAt;
+        private bool     _paused;
+        private bool     _skipNextAppOpen;
+
+        /// <summary>True when an App Open ad is loaded and ads are not removed.</summary>
+        public bool IsAppOpenReady()
+        {
+            var appOpen = AppOpenProvider;
+            return !AdsRemoved && appOpen != null && appOpen.IsAppOpenEnabled && appOpen.IsAppOpenReady();
+        }
+
+        /// <summary>
+        /// Shows an App Open ad now, for example behind your own loading screen. onClosed runs when it
+        /// closes, or at once when none is shown. The kit already shows them on return from the background
+        /// (and on start, if turned on), so most games never call this.
+        /// </summary>
+        public void ShowAppOpen(Action onClosed = null)
+        {
+            var appOpen = AppOpenProvider;
+            if (AdsRemoved || !CheckReady("ShowAppOpen") || appOpen == null || !appOpen.IsAppOpenEnabled || _fullScreenAdOpen)
+            {
+                onClosed?.Invoke();
+                return;
+            }
+            if (!appOpen.IsAppOpenReady())
+            {
+                appOpen.LoadAppOpen();
+                onClosed?.Invoke();
+                return;
+            }
+
+            BeginFullScreenAd();
+            appOpen.ShowAppOpen(() =>
+            {
+                EndFullScreenAd();
+                _interstitialLimiter.OnAdFinished(Time.realtimeSinceStartup);
+                onClosed?.Invoke();
+                OnAppOpenClosed?.Invoke();
+            });
+        }
+
+        /// <summary>
+        /// Don't show an App Open ad the next time the game comes back from the background. Call it before
+        /// you send the player away on purpose: a share sheet, a link, a rating dialog. Store purchases,
+        /// restores and the privacy form are skipped for you.
+        /// </summary>
+        public void SkipNextAppOpen() => _skipNextAppOpen = true;
+
+        // For other kit code: skip without creating AdsManager when ads are not running.
+        internal static void SkipNextAppOpenIfRunning()
+        {
+            if (_instance != null) _instance._skipNextAppOpen = true;
+        }
+
+        private IEnumerator ShowAppOpenOnColdStart(float waitSeconds)
+        {
+            var giveUpAt = Time.realtimeSinceStartup + Mathf.Max(0f, waitSeconds);
+            while (Time.realtimeSinceStartup < giveUpAt)
+            {
+                if (IsAppOpenReady())
+                {
+                    if (!_fullScreenAdOpen) ShowAppOpen();
+                    yield break;
+                }
+                yield return null;
+            }
+            AdsIAPSettings.Log($"App Open on start skipped: no ad loaded within {waitSeconds:0}s.");
+        }
+
+        private void BeginFullScreenAd() => _fullScreenAdOpen = true;
+
+        private void EndFullScreenAd()
+        {
+            _fullScreenAdOpen = false;
+            _ownAdClosedAt = DateTime.UtcNow;
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                _paused = true;
+                _pausedAt = DateTime.UtcNow;
+                return;
+            }
+            if (!_paused) return;
+            _paused = false;
+
+            var skip = _skipNextAppOpen;
+            _skipNextAppOpen = false;
+
+            var appOpen = AppOpenProvider;
+            if (!IsInitialized || appOpen == null || !appOpen.IsAppOpenEnabled || AdsRemoved) return;
+
+            var now = DateTime.UtcNow;
+            var reason = AppOpenRules.ResumeBlock(_config != null ? _config.appOpen : null,
+                (now - _pausedAt).TotalSeconds, skip, _fullScreenAdOpen,
+                (now - _ownAdClosedAt).TotalSeconds, IAPManager.AnyPurchaseInProgress);
+            if (reason != null)
+            {
+                AdsIAPSettings.Log($"App Open on return skipped: {reason}.");
+                if (!appOpen.IsAppOpenReady()) appOpen.LoadAppOpen();
+                return;
+            }
+
+            if (appOpen.IsAppOpenReady()) ShowAppOpen();
+            else appOpen.LoadAppOpen();
         }
 
         private static BannerEdge ResolveBannerEdge(AdsConfig config)
@@ -426,8 +550,10 @@ namespace AdsIAPKit
             }
 
             _interstitialLimiter.OnShown();
+            BeginFullScreenAd();
             _provider.ShowInterstitial(() =>
             {
+                EndFullScreenAd();
                 _interstitialLimiter.OnAdFinished(Time.realtimeSinceStartup);
                 onClosed?.Invoke();
                 OnInterstitialClosed?.Invoke();
@@ -447,8 +573,10 @@ namespace AdsIAPKit
                 return;
             }
 
+            BeginFullScreenAd();
             _provider.ShowRewarded(rewarded =>
             {
+                EndFullScreenAd();
                 _interstitialLimiter.OnRewardedFinished(Time.realtimeSinceStartup);
                 onResult?.Invoke(rewarded);
                 OnRewardedResult?.Invoke(rewarded);
@@ -490,6 +618,7 @@ namespace AdsIAPKit
         /// <summary>Re-opens the consent form; the new choice reaches the active provider. onClosed runs on the main thread.</summary>
         public void ShowPrivacyOptions(Action onClosed = null)
         {
+            SkipNextAppOpen(); // the consent form can send the game to the background
             switch (_provider)
             {
                 case AdMobProvider adMob:         adMob.ShowPrivacyOptions(onClosed); break;

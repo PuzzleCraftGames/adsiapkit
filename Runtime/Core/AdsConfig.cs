@@ -15,6 +15,9 @@ namespace AdsIAPKit
         [Header("Interstitial Limits")]
         public InterstitialLimits interstitialLimits = new InterstitialLimits();
 
+        [Header("App Open Ads")]
+        public AppOpenSettings appOpen = new AppOpenSettings();
+
         [Header("iOS Privacy")]
         public bool enableATT = true;
         [TextArea(2, 3)]
@@ -57,6 +60,26 @@ namespace AdsIAPKit
         public bool rewardedRestartsTimer = false;
     }
 
+    /// <summary>
+    /// When an App Open ad shows. App Open ads are turned on per network (AdMob: App Open Enabled);
+    /// these settings decide when one appears. They follow Remove Ads.
+    /// </summary>
+    [Serializable]
+    public class AppOpenSettings
+    {
+        [Tooltip("Show an App Open ad when the player comes back to the game from the background.")]
+        public bool showOnResume = true;
+
+        [Tooltip("Only show on return when the game was in the background at least this long, in seconds. 0 = any time.")]
+        [Min(0f)] public float minSecondsInBackground = 0f;
+
+        [Tooltip("Also show one when the game starts, if an ad loads within Cold Start Wait. Google recommends a loading screen behind it.")]
+        public bool showOnColdStart = false;
+
+        [Tooltip("How long to wait for the first App Open ad when the game starts, in seconds. The ad is skipped if it loads later.")]
+        [Min(0f)] public float coldStartWaitSeconds = 5f;
+    }
+
     // The numbers are stored in AdsConfig assets, so they never change. 2 (the old Unity Ads value) and 4 (AppLovin MAX)
     // were removed in 2.0.0; a config that still holds one of them loads as no provider. Unity Ads is 5, so an old
     // config holding 2 does not switch to Unity Ads by accident.
@@ -94,6 +117,11 @@ namespace AdsIAPKit
         public bool   rewardedEnabled   = true;
         public string androidRewardedId = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
         public string iosRewardedId     = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
+
+        [Header("App Open")]
+        public bool   appOpenEnabled   = false;
+        public string androidAppOpenId = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
+        public string iosAppOpenId     = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
     }
 
     public enum AdMobBannerPosition { Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight, Center }

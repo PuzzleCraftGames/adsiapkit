@@ -262,6 +262,25 @@ A line under the settings sums them up, for example "Interstitials show every 3 
 
 For a break the player asks for, skip the limits: `ShowInterstitial(onClosed, ignoreLimits: true)`. That ad still counts toward them. To skip an "Ad break" message when no ad will follow, check `IsInterstitialAllowed()` first. With **Verbose Logs** on, the Console says which limit stopped each ad.
 
+### 3.9 App Open ads
+
+App Open ads show when the player opens the game or comes back to it. They work with **AdMob**; LevelPlay and Unity Ads skip them.
+
+1. In AdMob, go to **Apps → your app → Ad units → Add ad unit → App open** for each platform.
+2. In the **🟠 AdMob** section, turn on **App Open Enabled** and paste the Android and iOS unit IDs. With **Test Mode** on, Google's test App Open units are used.
+3. Choose when they show:
+
+| Setting | Effect |
+|---|---|
+| Show On Return | Show one when the player comes back from the background (on by default) |
+| Min Seconds Away | Only after at least this long in the background, so a quick switch to another app shows nothing. 0 = any time |
+| Show On Start | Also show one when the game starts, if it loads within **Start Wait**. Google asks for a loading screen behind it, so turn this on only if your game has one |
+| Start Wait (s) | How long to wait for that first ad (5 seconds by default) |
+
+The kit leaves out returns that aren't real: from its own interstitial or rewarded ad, from a store purchase, from **Restore Purchases** and from the privacy form. If your game sends the player away on purpose (a share sheet, a link, a rating dialog), call `AdsManager.Instance.SkipNextAppOpen()` first.
+
+App Open ads follow **Remove Ads**, and an App Open ad restarts the interstitial timer (**Seconds Between Ads**), so the player doesn't get two ads in a row. A loaded ad is replaced after 4 hours, as Google requires. To show one yourself, for example behind your own loading screen, call `AdsManager.Instance.ShowAppOpen(onClosed)`.
+
 ---
 
 ## 4. In-app purchases

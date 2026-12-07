@@ -2,7 +2,7 @@
 
 One API for mobile ads and in-app purchases in Unity. Pick an ad network in a setup window, call `AdsManager` and `IAPManager` from your game, and switch networks later without touching game code.
 
-- **Ads:** banner, interstitial and rewarded through AdMob, Unity LevelPlay (formerly IronSource) or Unity Ads directly
+- **Ads:** banner, interstitial and rewarded through AdMob, Unity LevelPlay (formerly IronSource) or Unity Ads directly, plus App Open ads with AdMob
 - **Mediation:** AdMob, LevelPlay and Meta Audience Network bid against each other through AdMob or LevelPlay, and LevelPlay adds Unity Ads
 - **IAP:** Unity IAP 5 with a product catalog editor (templates, store ID checks, CSV), restore, localized prices and purchases that are never lost
 - **Shop UI:** uGUI components that build a shop from the catalog, with prices, badges, owned state and restore
@@ -212,13 +212,14 @@ With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after t
 | `GetBannerHeight(Canvas)`, `DpToPixels(float)` (static) | Banner height in canvas units; dp to screen pixels |
 | `IsInterstitialReady()`, `ShowInterstitial(Action onClosed)` | Interstitial, within the Interstitial Limits |
 | `ShowInterstitial(Action onClosed, bool ignoreLimits)` | Interstitial that skips the limits (it still counts toward them) |
+| `IsAppOpenReady()`, `ShowAppOpen(Action onClosed)`, `SkipNextAppOpen()` | App Open ads (AdMob). They show by themselves on return from the background; call `SkipNextAppOpen()` before a share sheet or link |
 | `IsInterstitialAllowed()`, `InterstitialsShownThisSession` | Whether the next `ShowInterstitial` would show an ad; how many were shown since launch |
 | `IsRewardedReady()`, `ShowRewarded(Action<bool> onResult)` | Rewarded; `true` means the user earned the reward |
 | `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options, with AdMob or LevelPlay |
 | `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Test Mode**), for test builds |
 | `AdsRemoved`, `SetAdsRemoved(bool)` (static) | Whether Remove Ads is owned. The kit sets it when a Remove Ads product is granted; call `SetAdsRemoved` yourself only for other ways of removing ads, or to test |
 
-Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`, `OnAdsRemovedChanged`. Impression revenue is in the ad network's currency, in whole units (not micros).
+Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`, `OnAdsRemovedChanged`, `OnAppOpenClosed`. Impression revenue is in the ad network's currency, in whole units (not micros).
 
 ### `IAPManager`
 
@@ -230,7 +231,7 @@ Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(boo
 | `Instance.RestorePurchases()` | Restores purchases (iOS) |
 | `Instance.IsPurchased(id)` | Owned non-consumables |
 | `Instance.GetLocalizedPrice(id)` | Store price string |
-| `Instance.IsAvailable(id)`, `Instance.IsPurchaseInProgress(id)` | Store state for your own UI |
+| `Instance.IsAvailable(id)`, `Instance.IsPurchaseInProgress(id)` | Store state for your own UI. A purchase counts as in progress with or without a callback |
 
 Static events: `OnIAPInitialized`, `OnPurchaseSuccess(id)`, `OnPurchaseFailure(id, message)`, `OnPurchaseDeferred(id)`, `OnPurchaseRestored(id)`, `OnRestoreSuccess`, `OnRestoreFailed`.
 

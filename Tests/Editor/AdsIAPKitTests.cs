@@ -741,4 +741,64 @@ namespace AdsIAPKit.Tests
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
     }
+
+    public class AppOpenRulesTests
+    {
+        private static string Block(AppOpenSettings settings, double away = 60, bool skip = false,
+                                    bool adOpen = false, double sinceOwnAd = 1000, bool purchase = false) =>
+            AppOpenRules.ResumeBlock(settings, away, skip, adOpen, sinceOwnAd, purchase);
+
+        [Test]
+        public void Defaults_ShowOnAnyReturn()
+        {
+            Assert.IsNull(Block(new AppOpenSettings(), away: 1));
+        }
+
+        [Test]
+        public void ShowOnResumeOff_Blocks()
+        {
+            Assert.IsNotNull(Block(new AppOpenSettings { showOnResume = false }));
+        }
+
+        [Test]
+        public void SkipNextAppOpen_Blocks()
+        {
+            Assert.IsNotNull(Block(new AppOpenSettings(), skip: true));
+        }
+
+        [Test]
+        public void ReturningFromOwnAd_Blocks()
+        {
+            Assert.IsNotNull(Block(new AppOpenSettings(), adOpen: true));
+            Assert.IsNotNull(Block(new AppOpenSettings(), sinceOwnAd: 0.5));
+            Assert.IsNull(Block(new AppOpenSettings(), sinceOwnAd: AppOpenRules.AfterOwnAdSeconds));
+        }
+
+        [Test]
+        public void PurchaseInProgress_Blocks()
+        {
+            Assert.IsNotNull(Block(new AppOpenSettings(), purchase: true));
+        }
+
+        [Test]
+        public void MinSecondsInBackground_Blocks_ShortTrips()
+        {
+            var settings = new AppOpenSettings { minSecondsInBackground = 30 };
+            Assert.IsNotNull(Block(settings, away: 29));
+            Assert.IsNull(Block(settings, away: 30));
+        }
+
+        [Test]
+        public void NewConfig_HasAppOpenOff()
+        {
+            var config = ScriptableObject.CreateInstance<AdsConfig>();
+            try
+            {
+                Assert.IsFalse(config.adMob.appOpenEnabled);
+                Assert.IsTrue(config.appOpen.showOnResume);
+                Assert.IsFalse(config.appOpen.showOnColdStart);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+    }
 }

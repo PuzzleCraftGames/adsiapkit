@@ -366,7 +366,8 @@ namespace AdsIAPKit
                 onResult?.Invoke(false, PurchaseInProgressMessage);
                 return;
             }
-            if (onResult != null) _pendingPurchases[productId] = onResult;
+            // Tracked with or without a callback, so IsPurchaseInProgress (and App Open ads) know the store is open.
+            _pendingPurchases[productId] = onResult ?? ((_, __) => { });
 
 #if UNITY_IAP_ENABLED
             var product = _controller.GetProductById(productId);
@@ -387,6 +388,7 @@ namespace AdsIAPKit
 
         public void RestorePurchases()
         {
+            AdsManager.SkipNextAppOpenIfRunning(); // iOS asks for the Apple ID, which pauses the game
 #if UNITY_IAP_ENABLED
             if (!IsInitialized) { OnRestoreFailed?.Invoke(); return; }
             _controller.RestoreTransactions((success, message) =>
@@ -424,8 +426,11 @@ namespace AdsIAPKit
 #endif
         }
 
-        /// <summary>True while a purchase started with a callback is waiting for the store.</summary>
+        /// <summary>True while a purchase of this product is waiting for the store.</summary>
         public bool IsPurchaseInProgress(string productId) => _pendingPurchases.ContainsKey(productId);
+
+        // True while any purchase is waiting for the store, whose dialog sends the game to the background.
+        internal static bool AnyPurchaseInProgress => _instance != null && _instance._pendingPurchases.Count > 0;
 
         public bool IsPurchased(string productId)
         {

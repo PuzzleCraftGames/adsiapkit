@@ -26,4 +26,15 @@ namespace AdsIAPKit
         void LoadRewarded();
         void ShowRewarded(Action<bool> onResult);
     }
+
+    /// <summary>A network that can show App Open ads. AdsManager decides when to show them.</summary>
+    public interface IAppOpenAdsProvider
+    {
+        /// <summary>True when App Open ads are turned on in this network's settings.</summary>
+        bool IsAppOpenEnabled { get; }
+        bool IsAppOpenReady();
+        void LoadAppOpen();
+        /// <summary>Shows the loaded ad. onClosed runs when it closes, or at once when none is ready.</summary>
+        void ShowAppOpen(Action onClosed);
+    }
 }

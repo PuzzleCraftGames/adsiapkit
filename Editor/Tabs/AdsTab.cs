@@ -317,8 +317,43 @@ namespace AdsIAPKit.Editor
                 cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedId);
             }
 
+            DrawSeparator(0.5f, 4f);
+            // App Open
+            GUILayout.Label("App Open", SectionStyle());
+            cfg.appOpenEnabled = EditorGUILayout.Toggle(
+                new GUIContent("App Open Enabled", "Show an ad when the player opens the game or comes back to it. Follows Remove Ads."),
+                cfg.appOpenEnabled);
+            if (cfg.appOpenEnabled)
+            {
+                cfg.androidAppOpenId = EditorGUILayout.TextField("Android Unit ID", cfg.androidAppOpenId);
+                cfg.iosAppOpenId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosAppOpenId);
+                DrawAppOpenSettings();
+            }
+
             if (EditorGUI.EndChangeCheck()) MarkDirty();
             EditorGUI.indentLevel--;
+        }
+
+        // When App Open ads show. Stored on AdsConfig, so other networks can share it later.
+        private void DrawAppOpenSettings()
+        {
+            var appOpen = _cfg.appOpen ?? (_cfg.appOpen = new AppOpenSettings());
+            appOpen.showOnResume = EditorGUILayout.Toggle(
+                new GUIContent("Show On Return", "Show one when the player comes back from the background. Store purchases, restores, the privacy form and the kit's own ads don't count."),
+                appOpen.showOnResume);
+            if (appOpen.showOnResume)
+                appOpen.minSecondsInBackground = Mathf.Max(0f, EditorGUILayout.FloatField(
+                    new GUIContent("Min Seconds Away", "Only show on return after at least this long in the background. 0 = any time."),
+                    appOpen.minSecondsInBackground));
+            appOpen.showOnColdStart = EditorGUILayout.Toggle(
+                new GUIContent("Show On Start", "Also show one when the game starts, if it loads within Start Wait. Best behind a loading screen."),
+                appOpen.showOnColdStart);
+            if (appOpen.showOnColdStart)
+                appOpen.coldStartWaitSeconds = Mathf.Max(0f, EditorGUILayout.FloatField(
+                    new GUIContent("Start Wait (s)", "How long to wait for the first ad on start. Skipped if it loads later."),
+                    appOpen.coldStartWaitSeconds));
+            if (!appOpen.showOnResume && !appOpen.showOnColdStart)
+                EditorGUILayout.HelpBox("Neither Show On Return nor Show On Start is on: App Open ads only show when you call AdsManager.Instance.ShowAppOpen().", MessageType.Info);
         }
 
         // ── LevelPlay ──────────────────────────────────────────────────────────
