@@ -241,9 +241,7 @@ namespace AdsIAPKit.Tests
             {
                 Assert.AreEqual(AdsProviderType.None, config.activeProvider);
                 Assert.IsTrue(config.enableTestMode);
-                Assert.IsTrue(config.adMob.useTestIds);
                 Assert.IsTrue(config.adMob.adaptiveFallbackToStandard);
-                Assert.IsFalse(config.levelPlay.enableTestSuite);
             }
             finally
             {

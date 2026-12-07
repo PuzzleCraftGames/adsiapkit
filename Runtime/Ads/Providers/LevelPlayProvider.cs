@@ -27,6 +27,7 @@ namespace AdsIAPKit
         public void Initialize(AdsConfig config)
         {
             _settings = config.levelPlay;
+            _testMode = config.enableTestMode;
             _gdprConsentEnabled = config.enableGDPRConsent;
 
 #if LEVELPLAY_ENABLED
@@ -40,6 +41,9 @@ namespace AdsIAPKit
             IsInitialized = Application.isEditor; // stub mode only in the Editor, never grant free rewards in a build
 #endif
         }
+
+        // The kit's Test Mode turns on the LevelPlay Test Suite.
+        private bool _testMode;
 
         // ── Consent (UMP) ──────────────────────────────────────────────────────
         private bool _gdprConsentEnabled;
@@ -98,7 +102,7 @@ namespace AdsIAPKit
             if (string.IsNullOrEmpty(appKey) || appKey.StartsWith("YOUR_"))
                 Debug.LogError($"[AdsIAPKit] LevelPlay app key is not configured: '{appKey}'.");
 
-            if (_settings.enableTestSuite) LevelPlay.SetMetaData("is_test_suite", "enable");
+            if (_testMode) LevelPlay.SetMetaData("is_test_suite", "enable");
 
             // Listeners go on before Init, as LevelPlay requires.
             LevelPlay.OnInitSuccess += _ => AdsManager.RunOnMainThread(OnInitSuccess);
@@ -126,13 +130,13 @@ namespace AdsIAPKit
             if (_settings.rewardedEnabled)     LoadRewarded();
         }
 
-        /// <summary>Opens the LevelPlay Test Suite. Needs Enable Test Suite in the LevelPlay settings.</summary>
+        /// <summary>Opens the LevelPlay Test Suite. Needs the kit's Test Mode.</summary>
         public void LaunchTestSuite()
         {
 #if LEVELPLAY_ENABLED
-            if (!_settings.enableTestSuite)
+            if (!_testMode)
             {
-                Debug.LogWarning("[AdsIAPKit] Turn on Enable Test Suite in the LevelPlay settings to open the Test Suite.");
+                Debug.LogWarning("[AdsIAPKit] Turn on Test Mode in the Ads settings to open the LevelPlay Test Suite.");
                 return;
             }
             if (!IsInitialized) { AdsIAPSettings.Log("LevelPlay Test Suite needs the SDK to be initialized."); return; }

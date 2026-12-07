@@ -88,7 +88,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 
 | Setting | Use |
 |---|---|
-| Test Mode | Serves test ads: Google's test ad units with AdMob, Unity's test ads with Unity Ads. LevelPlay ignores it (register test devices instead). Keep it on until release |
+| Test Mode | Every provider serves test ads: Google's test ad units with AdMob, Unity's test ads with Unity Ads, and the Test Suite with LevelPlay (register test devices in the LevelPlay dashboard to get test ads from live ad units). Keep it on until release |
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
 | GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
 
@@ -218,7 +218,7 @@ Add a hidden debug button to a test build:
 AdsManager.Instance.OpenAdDebugger();
 ```
 
-This opens AdMob's **Ad Inspector** or the **LevelPlay Test Suite**. They list each network, whether its adapter loaded, and let you request test ads from each one. For AdMob, register your device as a test device in the AdMob console first. For LevelPlay, turn on **Enable Test Suite** in its section, and turn it off again before release.
+This opens AdMob's **Ad Inspector** or the **LevelPlay Test Suite**. They list each network, whether its adapter loaded, and let you request test ads from each one. For AdMob, register your device as a test device in the AdMob console first. For LevelPlay, the Test Suite opens only while **Test Mode** is on.
 
 ### 3.6 iOS App Tracking Transparency
 
@@ -574,7 +574,7 @@ In a build, a missing SDK reports "not initialized", so nothing is ever granted 
 
 ### Ads on a device
 
-- Keep **Test Mode** and **Use Google Test IDs** on. Clicking real ads on your own app can get your AdMob account suspended.
+- Keep **Test Mode** on. Clicking real ads on your own app can get your AdMob account suspended.
 - For mediation, register your device as a test device and use `OpenAdDebugger()` (section 3.5). With LevelPlay, add it under **Setup → Test devices** in the LevelPlay dashboard, and for Unity Ads under **Monetization → Settings → Test device** in Unity Cloud.
 
 ### Purchases on Android

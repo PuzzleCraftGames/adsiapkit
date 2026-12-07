@@ -383,7 +383,7 @@ namespace AdsIAPKit
         // ── Debugging ──────────────────────────────────────────────────────────
         /// <summary>
         /// Opens the network's mediation debugger on a device: the Ad Inspector for AdMob or the
-        /// Test Suite for LevelPlay (turn on Enable Test Suite first). Use it in test builds to check that adapters load.
+        /// Test Suite for LevelPlay (needs Test Mode). Use it in test builds to check that adapters load.
         /// </summary>
         public void OpenAdDebugger()
         {

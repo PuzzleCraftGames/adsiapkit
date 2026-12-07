@@ -215,7 +215,7 @@ With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after t
 | `IsInterstitialReady()`, `ShowInterstitial(Action onClosed)` | Interstitial |
 | `IsRewardedReady()`, `ShowRewarded(Action<bool> onResult)` | Rewarded; `true` means the user earned the reward |
 | `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options, with AdMob or LevelPlay |
-| `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Enable Test Suite**), for test builds |
+| `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Test Mode**), for test builds |
 
 Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`. Impression revenue is in the ad network's currency, in whole units (not micros).
 
@@ -248,7 +248,7 @@ Static events: `OnIAPInitialized`, `OnPurchaseSuccess(id)`, `OnPurchaseFailure(i
 
 ## Testing in the Editor
 
-- In **Test Mode** with **Use Test IDs**, AdMob uses Google's official test ad units. Never ship with Test Mode on; the kit logs a warning if a Google test ID is used with Test Mode off.
+- In **Test Mode**, AdMob uses Google's official test ad units, Unity Ads serves Unity's test ads, and LevelPlay turns on its Test Suite. Never ship with Test Mode on; the kit logs a warning if a Google test ID is used with Test Mode off.
 - When an ad or IAP SDK is missing, the kit runs a stub in the Editor so you can click through your flows: ads are always "ready" and purchases always succeed. In a build, a missing SDK reports "not initialized", so nothing is granted for free.
 - AdMob's Editor placeholder banner is recreated after each scene load so it behaves like the device banner.
 - Enter Play Mode without a domain reload is supported.

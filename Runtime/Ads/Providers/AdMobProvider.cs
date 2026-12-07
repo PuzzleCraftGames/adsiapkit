@@ -427,7 +427,7 @@ namespace AdsIAPKit
         // ── Helpers ────────────────────────────────────────────────────────────
         private string ResolveId(string testId, string androidId, string iosId)
         {
-            if (_testMode && _settings.useTestIds) return testId;
+            if (_testMode) return testId;
 #if UNITY_IOS
             string id = iosId;
 #else

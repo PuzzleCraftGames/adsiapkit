@@ -75,9 +75,6 @@ namespace AdsIAPKit
         public bool   rewardedInterstitialEnabled   = false;
         public string androidRewardedInterstitialId = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
         public string iosRewardedInterstitialId     = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
-
-        [Header("Test IDs (auto-used when Test Mode is on)")]
-        public bool useTestIds = true;
     }
 
     public enum AdMobBannerPosition { Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight, Center }
@@ -110,11 +107,9 @@ namespace AdsIAPKit
         public string androidRewardedId = "YOUR_ANDROID_REWARDED_AD_UNIT_ID";
         public string iosRewardedId     = "YOUR_IOS_REWARDED_AD_UNIT_ID";
 
-        [Header("Revenue & Testing")]
+        [Header("Revenue")]
         [Tooltip("Raise AdsManager.OnImpressionRevenue for every LevelPlay impression.")]
         public bool useImpressionLevelRevenue = true;
-        [Tooltip("Enable the LevelPlay Test Suite; open it with AdsManager.OpenAdDebugger(). Turn off for release.")]
-        public bool enableTestSuite = false;
     }
 
     // Named apart from the SDK's own LevelPlayBannerPosition and LevelPlayAdSize types.

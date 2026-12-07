@@ -3,6 +3,11 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- **Test Mode** in the Ads tab is the only test switch. AdMob's **Use Google Test IDs** and LevelPlay's **Enable Test Suite** checkboxes are gone, with the `AdMobSettings.useTestIds` and `LevelPlaySettings.enableTestSuite` fields. With Test Mode on, AdMob always uses Google's test ad units and LevelPlay turns on its Test Suite, which `OpenAdDebugger()` opens. With Test Mode off, the LevelPlay Test Suite no longer opens.
+
 ## [2.3.2] - 2026-12-07
 
 ### Changed

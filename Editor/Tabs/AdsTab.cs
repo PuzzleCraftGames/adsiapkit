@@ -59,7 +59,7 @@ namespace AdsIAPKit.Editor
             _cfg.activeProvider  = (AdsProviderType)EditorGUILayout.EnumPopup(
                 new GUIContent("Active Provider", "Which ad SDK is active at runtime"), _cfg.activeProvider);
             _cfg.enableTestMode  = EditorGUILayout.Toggle(
-                new GUIContent("Test Mode", "Serves test ads: Google test IDs for AdMob, Unity's test ads for Unity Ads (never ship with this ON)"), _cfg.enableTestMode);
+                new GUIContent("Test Mode", "Every provider serves test ads: Google's test ad units for AdMob, Unity's test ads for Unity Ads, and the Test Suite for LevelPlay (never ship with this ON)"), _cfg.enableTestMode);
             _cfg.enableAdsOnStart = EditorGUILayout.Toggle(
                 new GUIContent("Initialize On Start", "Create AdsManager and start the ad SDK when the first scene loads"),
                 _cfg.enableAdsOnStart);
@@ -70,7 +70,7 @@ namespace AdsIAPKit.Editor
             if (EditorGUI.EndChangeCheck()) MarkDirty();
 
             if (_cfg.enableTestMode)
-                EditorGUILayout.HelpBox("⚠  Test Mode ON — use test ad IDs only. Disable before publishing.", MessageType.Warning);
+                EditorGUILayout.HelpBox("⚠  Test Mode ON — every provider serves test ads. Disable before publishing.", MessageType.Warning);
 
             if (_cfg.enableGDPRConsent && !UmpConsent.IsSupported)
                 EditorGUILayout.HelpBox("GDPR Consent uses Google UMP, which ships in the Google Mobile Ads package " +
@@ -114,7 +114,7 @@ namespace AdsIAPKit.Editor
                             OpenMenuOrDocs(package.DocsUrl, "Ads Mediation/Network Manager", "LevelPlay/Network Manager",
                                            "IronSource/Network Manager");
                         GUILayout.Label("Check which networks load on a device with AdsManager.Instance.OpenAdDebugger() " +
-                                        "(turn on Enable Test Suite first).", EditorStyles.wordWrappedMiniLabel);
+                                        "(needs Test Mode).", EditorStyles.wordWrappedMiniLabel);
                         break;
 
                     case AdsProviderType.UnityAds:
@@ -193,9 +193,6 @@ namespace AdsIAPKit.Editor
             GUILayout.Label("App IDs", SectionStyle());
             cfg.androidAppId = EditorGUILayout.TextField("Android App ID", cfg.androidAppId);
             cfg.iosAppId     = EditorGUILayout.TextField("iOS App ID",     cfg.iosAppId);
-            cfg.useTestIds   = EditorGUILayout.Toggle(
-                new GUIContent("Use Google Test IDs", "Forces Google's official test unit IDs when test mode is on"),
-                cfg.useTestIds);
 
             DrawSeparator(0.5f, 4f);
             // Banner
@@ -294,11 +291,6 @@ namespace AdsIAPKit.Editor
             cfg.useImpressionLevelRevenue = EditorGUILayout.Toggle(
                 new GUIContent("Impression Level Revenue", "Raise AdsManager.OnImpressionRevenue for each impression"),
                 cfg.useImpressionLevelRevenue);
-            cfg.enableTestSuite = EditorGUILayout.Toggle(
-                new GUIContent("Enable Test Suite", "Lets AdsManager.OpenAdDebugger() open the LevelPlay Test Suite. Turn off for release."),
-                cfg.enableTestSuite);
-            if (cfg.enableTestSuite)
-                EditorGUILayout.HelpBox("Test Suite is on. Turn it off before publishing.", MessageType.Warning);
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();
             EditorGUI.indentLevel--;
