@@ -11,9 +11,6 @@ namespace AdsIAPKit.Editor
         private AdsConfig _cfg;
 
         // Foldout states
-        private bool _admobFold     = true;
-        private bool _levelPlayFold = false;
-        private bool _unityAdsFold  = false;
         private bool _mediationFold = true;
 
         private Vector2 _scroll;
@@ -39,11 +36,13 @@ namespace AdsIAPKit.Editor
             DrawPrivacySettings();
             DrawSeparator(2);
 
-            DrawAdMobSection();
-            DrawSeparator();
-            DrawLevelPlaySection();
-            DrawSeparator();
-            DrawUnityAdsSection();
+            // Only the active provider's settings are shown.
+            switch (_cfg.activeProvider)
+            {
+                case AdsProviderType.AdMob:     DrawAdMobSection();     break;
+                case AdsProviderType.LevelPlay: DrawLevelPlaySection(); break;
+                case AdsProviderType.UnityAds:  DrawUnityAdsSection();  break;
+            }
 
             GUILayout.Space(20);
             EditorGUILayout.EndScrollView();
@@ -185,83 +184,63 @@ namespace AdsIAPKit.Editor
         private void DrawAdMobSection()
         {
             var cfg = _cfg.adMob;
-            _admobFold = EditorGUILayout.Foldout(_admobFold, "", true);
-            var lastRect = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(lastRect.x + 14, lastRect.y, 300, lastRect.height),
-                      $"🟠  AdMob (Google){(_cfg.activeProvider == AdsProviderType.AdMob ? " ★ ACTIVE" : "")}", HeaderStyle());
-
-            if (!_admobFold) return;
+            GUILayout.Label("🟠  AdMob (Google)", HeaderStyle());
+            GUILayout.Space(4);
 
             EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
 
-            cfg.enabled = EditorGUILayout.Toggle("Enable AdMob", cfg.enabled);
+            GUILayout.Label("App IDs", SectionStyle());
+            cfg.androidAppId = EditorGUILayout.TextField("Android App ID", cfg.androidAppId);
+            cfg.iosAppId     = EditorGUILayout.TextField("iOS App ID",     cfg.iosAppId);
+            cfg.useTestIds   = EditorGUILayout.Toggle(
+                new GUIContent("Use Google Test IDs", "Forces Google's official test unit IDs when test mode is on"),
+                cfg.useTestIds);
 
-            if (cfg.enabled)
+            DrawSeparator(0.5f, 4f);
+            // Banner
+            GUILayout.Label("Banner", SectionStyle());
+            cfg.bannerEnabled  = EditorGUILayout.Toggle("Banner Enabled", cfg.bannerEnabled);
+            if (cfg.bannerEnabled)
             {
-                GUILayout.Space(4);
-                GUILayout.Label("App IDs", SectionStyle());
-                cfg.androidAppId = EditorGUILayout.TextField("Android App ID", cfg.androidAppId);
-                cfg.iosAppId     = EditorGUILayout.TextField("iOS App ID",     cfg.iosAppId);
-                cfg.useTestIds   = EditorGUILayout.Toggle(
-                    new GUIContent("Use Google Test IDs", "Forces Google's official test unit IDs when test mode is on"),
-                    cfg.useTestIds);
+                cfg.androidBannerId = EditorGUILayout.TextField("Android Unit ID", cfg.androidBannerId);
+                cfg.iosBannerId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosBannerId);
+                cfg.bannerPosition  = (AdMobBannerPosition)EditorGUILayout.EnumPopup("Position", cfg.bannerPosition);
+                cfg.bannerSize      = (AdMobBannerSize)EditorGUILayout.EnumPopup("Size", cfg.bannerSize);
+                if (AdMobProvider.IsAdaptiveSize(cfg.bannerSize))
+                    cfg.adaptiveFallbackToStandard = EditorGUILayout.Toggle(
+                        new GUIContent("Fall Back To Standard", "If the adaptive banner fails to load, retry right away with the standard 320x50 banner"),
+                        cfg.adaptiveFallbackToStandard);
+            }
 
-                DrawSeparator(0.5f, 4f);
-                // Banner
-                GUILayout.Label("Banner", SectionStyle());
-                cfg.bannerEnabled  = EditorGUILayout.Toggle("Banner Enabled", cfg.bannerEnabled);
-                if (cfg.bannerEnabled)
-                {
-                    cfg.androidBannerId = EditorGUILayout.TextField("Android Unit ID", cfg.androidBannerId);
-                    cfg.iosBannerId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosBannerId);
-                    cfg.bannerPosition  = (AdMobBannerPosition)EditorGUILayout.EnumPopup("Position", cfg.bannerPosition);
-                    cfg.bannerSize      = (AdMobBannerSize)EditorGUILayout.EnumPopup("Size", cfg.bannerSize);
-                    if (AdMobProvider.IsAdaptiveSize(cfg.bannerSize))
-                        cfg.adaptiveFallbackToStandard = EditorGUILayout.Toggle(
-                            new GUIContent("Fall Back To Standard", "If the adaptive banner fails to load, retry right away with the standard 320x50 banner"),
-                            cfg.adaptiveFallbackToStandard);
-                }
+            DrawSeparator(0.5f, 4f);
+            // Interstitial
+            GUILayout.Label("Interstitial", SectionStyle());
+            cfg.interstitialEnabled   = EditorGUILayout.Toggle("Interstitial Enabled", cfg.interstitialEnabled);
+            if (cfg.interstitialEnabled)
+            {
+                cfg.androidInterstitialId = EditorGUILayout.TextField("Android Unit ID", cfg.androidInterstitialId);
+                cfg.iosInterstitialId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosInterstitialId);
+            }
 
-                DrawSeparator(0.5f, 4f);
-                // Interstitial
-                GUILayout.Label("Interstitial", SectionStyle());
-                cfg.interstitialEnabled   = EditorGUILayout.Toggle("Interstitial Enabled", cfg.interstitialEnabled);
-                if (cfg.interstitialEnabled)
-                {
-                    cfg.androidInterstitialId = EditorGUILayout.TextField("Android Unit ID", cfg.androidInterstitialId);
-                    cfg.iosInterstitialId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosInterstitialId);
-                }
+            DrawSeparator(0.5f, 4f);
+            // Rewarded
+            GUILayout.Label("Rewarded", SectionStyle());
+            cfg.rewardedEnabled   = EditorGUILayout.Toggle("Rewarded Enabled", cfg.rewardedEnabled);
+            if (cfg.rewardedEnabled)
+            {
+                cfg.androidRewardedId = EditorGUILayout.TextField("Android Unit ID", cfg.androidRewardedId);
+                cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedId);
+            }
 
-                DrawSeparator(0.5f, 4f);
-                // Rewarded
-                GUILayout.Label("Rewarded", SectionStyle());
-                cfg.rewardedEnabled   = EditorGUILayout.Toggle("Rewarded Enabled", cfg.rewardedEnabled);
-                if (cfg.rewardedEnabled)
-                {
-                    cfg.androidRewardedId = EditorGUILayout.TextField("Android Unit ID", cfg.androidRewardedId);
-                    cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedId);
-                }
-
-                DrawSeparator(0.5f, 4f);
-                // Rewarded Interstitial
-                GUILayout.Label("Rewarded Interstitial", SectionStyle());
-                cfg.rewardedInterstitialEnabled = EditorGUILayout.Toggle("Enabled", cfg.rewardedInterstitialEnabled);
-                if (cfg.rewardedInterstitialEnabled)
-                {
-                    cfg.androidRewardedInterstitialId = EditorGUILayout.TextField("Android Unit ID", cfg.androidRewardedInterstitialId);
-                    cfg.iosRewardedInterstitialId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedInterstitialId);
-                }
-
-                if (_cfg.activeProvider != AdsProviderType.AdMob)
-                {
-                    GUILayout.Space(4);
-                    if (GUILayout.Button("Set as Active Provider", GUILayout.Height(24)))
-                    {
-                        _cfg.activeProvider = AdsProviderType.AdMob;
-                        MarkDirty();
-                    }
-                }
+            DrawSeparator(0.5f, 4f);
+            // Rewarded Interstitial
+            GUILayout.Label("Rewarded Interstitial", SectionStyle());
+            cfg.rewardedInterstitialEnabled = EditorGUILayout.Toggle("Enabled", cfg.rewardedInterstitialEnabled);
+            if (cfg.rewardedInterstitialEnabled)
+            {
+                cfg.androidRewardedInterstitialId = EditorGUILayout.TextField("Android Unit ID", cfg.androidRewardedInterstitialId);
+                cfg.iosRewardedInterstitialId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedInterstitialId);
             }
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();
@@ -272,72 +251,54 @@ namespace AdsIAPKit.Editor
         private void DrawLevelPlaySection()
         {
             var cfg = _cfg.levelPlay;
-            _levelPlayFold = EditorGUILayout.Foldout(_levelPlayFold, "", true);
-            var lastRect = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(lastRect.x + 14, lastRect.y, 320, lastRect.height),
-                      $"🟣  LevelPlay (IronSource){(_cfg.activeProvider == AdsProviderType.LevelPlay ? " ★ ACTIVE" : "")}", HeaderStyle());
-
-            if (!_levelPlayFold) return;
+            GUILayout.Label("🟣  LevelPlay (IronSource)", HeaderStyle());
+            GUILayout.Space(4);
 
             EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
 
-            cfg.enabled = EditorGUILayout.Toggle("Enable LevelPlay", cfg.enabled);
-            if (cfg.enabled)
+            GUILayout.Label("App Keys", SectionStyle());
+            cfg.androidAppKey = EditorGUILayout.TextField("Android App Key", cfg.androidAppKey);
+            cfg.iosAppKey     = EditorGUILayout.TextField("iOS App Key",     cfg.iosAppKey);
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Banner", SectionStyle());
+            cfg.bannerEnabled = EditorGUILayout.Toggle("Banner Enabled", cfg.bannerEnabled);
+            if (cfg.bannerEnabled)
             {
-                GUILayout.Label("App Keys", SectionStyle());
-                cfg.androidAppKey = EditorGUILayout.TextField("Android App Key", cfg.androidAppKey);
-                cfg.iosAppKey     = EditorGUILayout.TextField("iOS App Key",     cfg.iosAppKey);
-
-                DrawSeparator(0.5f, 4f);
-                GUILayout.Label("Banner", SectionStyle());
-                cfg.bannerEnabled = EditorGUILayout.Toggle("Banner Enabled", cfg.bannerEnabled);
-                if (cfg.bannerEnabled)
-                {
-                    cfg.androidBannerId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidBannerId);
-                    cfg.iosBannerId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosBannerId);
-                    cfg.bannerPosition  = (LevelPlayBannerAnchor)EditorGUILayout.EnumPopup("Position", cfg.bannerPosition);
-                    cfg.bannerSize      = (LevelPlayBannerSizeOption)EditorGUILayout.EnumPopup("Size", cfg.bannerSize);
-                }
-
-                DrawSeparator(0.5f, 4f);
-                GUILayout.Label("Interstitial", SectionStyle());
-                cfg.interstitialEnabled = EditorGUILayout.Toggle("Interstitial Enabled", cfg.interstitialEnabled);
-                if (cfg.interstitialEnabled)
-                {
-                    cfg.androidInterstitialId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidInterstitialId);
-                    cfg.iosInterstitialId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosInterstitialId);
-                }
-
-                DrawSeparator(0.5f, 4f);
-                GUILayout.Label("Rewarded", SectionStyle());
-                cfg.rewardedEnabled = EditorGUILayout.Toggle("Rewarded Enabled", cfg.rewardedEnabled);
-                if (cfg.rewardedEnabled)
-                {
-                    cfg.androidRewardedId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidRewardedId);
-                    cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosRewardedId);
-                }
-
-                DrawSeparator(0.5f, 4f);
-                cfg.useImpressionLevelRevenue = EditorGUILayout.Toggle(
-                    new GUIContent("Impression Level Revenue", "Raise AdsManager.OnImpressionRevenue for each impression"),
-                    cfg.useImpressionLevelRevenue);
-                cfg.enableTestSuite = EditorGUILayout.Toggle(
-                    new GUIContent("Enable Test Suite", "Lets AdsManager.OpenAdDebugger() open the LevelPlay Test Suite. Turn off for release."),
-                    cfg.enableTestSuite);
-                if (cfg.enableTestSuite)
-                    EditorGUILayout.HelpBox("Test Suite is on. Turn it off before publishing.", MessageType.Warning);
-
-                if (_cfg.activeProvider != AdsProviderType.LevelPlay)
-                {
-                    GUILayout.Space(4);
-                    if (GUILayout.Button("Set as Active Provider", GUILayout.Height(24)))
-                    {
-                        _cfg.activeProvider = AdsProviderType.LevelPlay;
-                        MarkDirty();
-                    }
-                }
+                cfg.androidBannerId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidBannerId);
+                cfg.iosBannerId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosBannerId);
+                cfg.bannerPosition  = (LevelPlayBannerAnchor)EditorGUILayout.EnumPopup("Position", cfg.bannerPosition);
+                cfg.bannerSize      = (LevelPlayBannerSizeOption)EditorGUILayout.EnumPopup("Size", cfg.bannerSize);
             }
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Interstitial", SectionStyle());
+            cfg.interstitialEnabled = EditorGUILayout.Toggle("Interstitial Enabled", cfg.interstitialEnabled);
+            if (cfg.interstitialEnabled)
+            {
+                cfg.androidInterstitialId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidInterstitialId);
+                cfg.iosInterstitialId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosInterstitialId);
+            }
+
+            DrawSeparator(0.5f, 4f);
+            GUILayout.Label("Rewarded", SectionStyle());
+            cfg.rewardedEnabled = EditorGUILayout.Toggle("Rewarded Enabled", cfg.rewardedEnabled);
+            if (cfg.rewardedEnabled)
+            {
+                cfg.androidRewardedId = EditorGUILayout.TextField("Android Ad Unit", cfg.androidRewardedId);
+                cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Ad Unit",     cfg.iosRewardedId);
+            }
+
+            DrawSeparator(0.5f, 4f);
+            cfg.useImpressionLevelRevenue = EditorGUILayout.Toggle(
+                new GUIContent("Impression Level Revenue", "Raise AdsManager.OnImpressionRevenue for each impression"),
+                cfg.useImpressionLevelRevenue);
+            cfg.enableTestSuite = EditorGUILayout.Toggle(
+                new GUIContent("Enable Test Suite", "Lets AdsManager.OpenAdDebugger() open the LevelPlay Test Suite. Turn off for release."),
+                cfg.enableTestSuite);
+            if (cfg.enableTestSuite)
+                EditorGUILayout.HelpBox("Test Suite is on. Turn it off before publishing.", MessageType.Warning);
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();
             EditorGUI.indentLevel--;
@@ -347,12 +308,8 @@ namespace AdsIAPKit.Editor
         private void DrawUnityAdsSection()
         {
             var cfg = _cfg.unityAds;
-            _unityAdsFold = EditorGUILayout.Foldout(_unityAdsFold, "", true);
-            var lastRect = GUILayoutUtility.GetLastRect();
-            GUI.Label(new Rect(lastRect.x + 14, lastRect.y, 320, lastRect.height),
-                      $"⚫  Unity Ads (direct){(_cfg.activeProvider == AdsProviderType.UnityAds ? " ★ ACTIVE" : "")}", HeaderStyle());
-
-            if (!_unityAdsFold) return;
+            GUILayout.Label("⚫  Unity Ads (direct)", HeaderStyle());
+            GUILayout.Space(4);
 
             EditorGUI.indentLevel++;
             EditorGUI.BeginChangeCheck();
@@ -392,16 +349,6 @@ namespace AdsIAPKit.Editor
             {
                 cfg.androidRewardedId = EditorGUILayout.TextField("Android Placement", cfg.androidRewardedId);
                 cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Placement",     cfg.iosRewardedId);
-            }
-
-            if (_cfg.activeProvider != AdsProviderType.UnityAds)
-            {
-                GUILayout.Space(4);
-                if (GUILayout.Button("Set as Active Provider", GUILayout.Height(24)))
-                {
-                    _cfg.activeProvider = AdsProviderType.UnityAds;
-                    MarkDirty();
-                }
             }
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();
