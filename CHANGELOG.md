@@ -3,6 +3,12 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Full ad revenue data:** `AdsManager.OnAdRevenuePaid(AdRevenueInfo)` fires for every paid impression with revenue, currency, precision, ad format, ad platform, the network that served the ad, the ad unit ID and the ad unit name. AdMob fills every field from `AdValue` and the loaded adapter's response info; LevelPlay fills revenue (USD), network, format and instance name. `OnImpressionRevenue(double)` still fires.
+- **Log Ad Revenue To Firebase** in the Ads tab's General Settings logs each impression to Firebase Analytics as `ad_impression` (`ad_platform`, `ad_source`, `ad_format`, `ad_unit_name`, `currency`, `value`). Firebase is found by reflection, so the kit needs no reference to it. Off by default; the Ads tab warns about double counting when AdMob is linked to Firebase.
+
 ## [2.4.0] - 2026-12-07
 
 ### Added

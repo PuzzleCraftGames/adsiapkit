@@ -11,6 +11,8 @@ namespace AdsIAPKit
         public bool enableTestMode = true;
         public bool enableAdsOnStart = true;
         public bool enableGDPRConsent = false;
+        [Tooltip("Log every paid impression to Firebase Analytics as an ad_impression event. Needs the Firebase Analytics SDK.")]
+        public bool logAdRevenueToFirebase = false;
 
         [Header("Interstitial Limits")]
         public InterstitialLimits interstitialLimits = new InterstitialLimits();
@@ -153,7 +155,7 @@ namespace AdsIAPKit
         public string iosRewardedId     = "YOUR_IOS_REWARDED_AD_UNIT_ID";
 
         [Header("Revenue")]
-        [Tooltip("Raise AdsManager.OnImpressionRevenue for every LevelPlay impression.")]
+        [Tooltip("Report every LevelPlay impression through AdsManager.OnAdRevenuePaid and OnImpressionRevenue.")]
         public bool useImpressionLevelRevenue = true;
     }
 

@@ -67,7 +67,16 @@ namespace AdsIAPKit.Editor
                 new GUIContent("GDPR Consent (UMP)", "Show Google's UMP consent form when required (EEA/UK) before ads are requested, and pass the choice to the active provider (AdMob or LevelPlay). Needs the Google Mobile Ads package."),
                 _cfg.enableGDPRConsent);
 
+            _cfg.logAdRevenueToFirebase = EditorGUILayout.Toggle(
+                new GUIContent("Log Ad Revenue To Firebase", "Log every paid impression to Firebase Analytics as an ad_impression event " +
+                    "(ad_platform, ad_source, ad_format, ad_unit_name, currency, value). Needs the Firebase Analytics SDK."),
+                _cfg.logAdRevenueToFirebase);
+
             if (EditorGUI.EndChangeCheck()) MarkDirty();
+
+            if (_cfg.logAdRevenueToFirebase && _cfg.activeProvider == AdsProviderType.AdMob)
+                EditorGUILayout.HelpBox("If your AdMob app is linked to Firebase, Google already logs ad_impression for AdMob ads. " +
+                                        "Leave this off then, or revenue is counted twice.", MessageType.Warning);
 
             if (_cfg.enableTestMode)
                 EditorGUILayout.HelpBox("⚠  Test Mode ON — every provider serves test ads. Disable before publishing.", MessageType.Warning);
@@ -401,7 +410,7 @@ namespace AdsIAPKit.Editor
 
             DrawSeparator(0.5f, 4f);
             cfg.useImpressionLevelRevenue = EditorGUILayout.Toggle(
-                new GUIContent("Impression Level Revenue", "Raise AdsManager.OnImpressionRevenue for each impression"),
+                new GUIContent("Impression Level Revenue", "Report each impression through AdsManager.OnAdRevenuePaid (and OnImpressionRevenue)"),
                 cfg.useImpressionLevelRevenue);
 
             if (EditorGUI.EndChangeCheck()) MarkDirty();

@@ -91,6 +91,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 | Test Mode | Every provider serves test ads: Google's test ad units with AdMob, Unity's test ads with Unity Ads, and the Test Suite with LevelPlay (register test devices in the LevelPlay dashboard to get test ads from live ad units). Keep it on until release |
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
 | GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
+| Log Ad Revenue To Firebase | Logs every paid impression to Firebase Analytics as `ad_impression`. See section 3.10 |
 | Interstitial Limits | When `ShowInterstitial` may show an ad. See section 3.8 |
 
 For AdMob or LevelPlay, open the network's section (**🟠 AdMob** or **🟣 LevelPlay**), turn it on, and enter your app ID (AdMob) or app key (LevelPlay) and the ad unit IDs for Android and iOS.
@@ -280,6 +281,36 @@ App Open ads show when the player opens the game or comes back to it. They work 
 The kit leaves out returns that aren't real: from its own interstitial or rewarded ad, from a store purchase, from **Restore Purchases** and from the privacy form. If your game sends the player away on purpose (a share sheet, a link, a rating dialog), call `AdsManager.Instance.SkipNextAppOpen()` first.
 
 App Open ads follow **Remove Ads**, and an App Open ad restarts the interstitial timer (**Seconds Between Ads**), so the player doesn't get two ads in a row. A loaded ad is replaced after 4 hours, as Google requires. To show one yourself, for example behind your own loading screen, call `AdsManager.Instance.ShowAppOpen(onClosed)`.
+
+### 3.10 Ad revenue
+
+`AdsManager.OnAdRevenuePaid` fires on the main thread for every paid impression, with everything analytics and attribution tools ask for:
+
+| Field | Example | Notes |
+|---|---|---|
+| `Revenue` | `0.0012` | Whole currency units, not micros |
+| `Currency` | `USD` | AdMob reports the account currency; LevelPlay always reports USD |
+| `Precision` | `Precise` | AdMob only; LevelPlay reports `Unknown` |
+| `Format` / `FormatName` | `Rewarded` / `rewarded` | Banner, Interstitial, Rewarded or AppOpen |
+| `AdPlatform` | `AdMob` | The platform that ran the auction |
+| `AdSource` | `Meta Audience Network` | The network that served this ad |
+| `AdUnitId`, `AdUnitName` | | AdMob gives both; LevelPlay gives the instance name |
+
+Send it wherever you track revenue:
+
+```csharp
+AdsManager.OnAdRevenuePaid += info =>
+{
+    // e.g. AppsFlyer, Adjust or your own server
+    MyAnalytics.LogAdRevenue(info.AdSource, info.FormatName, info.Revenue, info.Currency);
+};
+```
+
+**Log Ad Revenue To Firebase** (General Settings) does this for Firebase Analytics without code: it logs an `ad_impression` event with `ad_platform`, `ad_source`, `ad_format`, `ad_unit_name`, `currency` and `value`, which Firebase's revenue reports read. The kit finds Firebase by itself, so install the Firebase Analytics SDK first; with **Verbose Logs** on, each impression is also printed to the Console. If your AdMob app is linked to Firebase, Google already logs AdMob impressions there, so leave this off with AdMob or revenue is counted twice. With LevelPlay, keep **Impression Level Revenue** on in its section.
+
+If your build strips code at **High** level, keep Firebase's `Parameter` and `LogEvent` in a `link.xml`, because the kit calls them through reflection.
+
+Unity Ads (direct) does not report revenue per impression.
 
 ---
 

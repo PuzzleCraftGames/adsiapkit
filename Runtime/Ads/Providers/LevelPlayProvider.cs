@@ -120,8 +120,17 @@ namespace AdsIAPKit
 #endif
 
 #if LEVELPLAY_ENABLED
-        private static void OnImpression(LevelPlayImpressionData data) =>
-            AdsManager.RunOnMainThread(() => AdsManager.RaiseImpressionRevenue(data?.Revenue ?? 0d));
+        // LevelPlay reports revenue in USD. The callback can come from a background thread.
+        private static void OnImpression(LevelPlayImpressionData data)
+        {
+            if (data == null) return;
+            var revenue  = data.Revenue ?? 0d;
+            var source   = Convert.ToString(data.AdNetwork);
+            var format   = AdRevenueInfo.ParseFormat(Convert.ToString(data.AdFormat));
+            var instance = Convert.ToString(data.InstanceName);
+            AdsManager.RunOnMainThread(() => AdsManager.RaiseAdRevenue(new AdRevenueInfo(
+                revenue, "USD", AdRevenuePrecision.Unknown, format, "LevelPlay", source, null, instance)));
+        }
 #endif
 
         private void OnInitSuccess()

@@ -801,4 +801,77 @@ namespace AdsIAPKit.Tests
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
     }
+
+    public class AdRevenueTests
+    {
+        [TearDown]
+        public void TearDown() =>
+            typeof(AdsManager).GetMethod("ResetStatics",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+
+        [TestCase("banner", AdFormat.Banner)]
+        [TestCase("Interstitial", AdFormat.Interstitial)]
+        [TestCase("rewarded_video", AdFormat.Rewarded)]
+        [TestCase("Rewarded", AdFormat.Rewarded)]
+        [TestCase("app_open", AdFormat.AppOpen)]
+        [TestCase("", AdFormat.Unknown)]
+        [TestCase(null, AdFormat.Unknown)]
+        public void ParseFormat_ReadsNetworkNames(string name, AdFormat expected)
+        {
+            Assert.AreEqual(expected, AdRevenueInfo.ParseFormat(name));
+        }
+
+        [Test]
+        public void Info_FillsDefaultsForMissingFields()
+        {
+            var info = new AdRevenueInfo(double.NaN, null, AdRevenuePrecision.Unknown, AdFormat.Rewarded, "LevelPlay", "", "");
+            Assert.AreEqual(0d, info.Revenue);
+            Assert.AreEqual("USD", info.Currency);
+            Assert.IsNull(info.AdSource);
+            Assert.IsNull(info.AdUnitId);
+            Assert.AreEqual("rewarded", info.FormatName);
+        }
+
+        [Test]
+        public void FirebaseParameters_UseAdImpressionNames()
+        {
+            var info = new AdRevenueInfo(0.0015, "EUR", AdRevenuePrecision.Precise, AdFormat.AppOpen,
+                                         "AdMob", "Meta Audience Network", "ca-app-pub-1/2", "meta-bidding");
+            var parameters = FirebaseAdRevenue.BuildParameters(info);
+            var byName = new Dictionary<string, object>();
+            foreach (var (name, value) in parameters) byName[name] = value;
+
+            Assert.AreEqual("AdMob", byName["ad_platform"]);
+            Assert.AreEqual("Meta Audience Network", byName["ad_source"]);
+            Assert.AreEqual("app_open", byName["ad_format"]);
+            Assert.AreEqual("meta-bidding", byName["ad_unit_name"]);
+            Assert.AreEqual("EUR", byName["currency"]);
+            Assert.AreEqual(0.0015, byName["value"]);
+        }
+
+        [Test]
+        public void FirebaseParameters_FallBackWhenNetworkSaysNothing()
+        {
+            var info = new AdRevenueInfo(0.01, "USD", AdRevenuePrecision.Unknown, AdFormat.Banner, "LevelPlay", null, "unit-1");
+            var byName = new Dictionary<string, object>();
+            foreach (var (name, value) in FirebaseAdRevenue.BuildParameters(info)) byName[name] = value;
+            Assert.AreEqual("LevelPlay", byName["ad_source"]);
+            Assert.AreEqual("unit-1", byName["ad_unit_name"]);
+        }
+
+        [Test]
+        public void RaiseAdRevenue_RaisesBothEvents()
+        {
+            AdRevenueInfo received = null;
+            double revenue = -1;
+            AdsManager.OnAdRevenuePaid += info => received = info;
+            AdsManager.OnImpressionRevenue += value => revenue = value;
+
+            var paid = new AdRevenueInfo(0.002, "USD", AdRevenuePrecision.Estimated, AdFormat.Interstitial, "AdMob");
+            AdsManager.RaiseAdRevenue(paid);
+
+            Assert.AreSame(paid, received);
+            Assert.AreEqual(0.002, revenue);
+        }
+    }
 }

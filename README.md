@@ -219,7 +219,9 @@ With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after t
 | `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Test Mode**), for test builds |
 | `AdsRemoved`, `SetAdsRemoved(bool)` (static) | Whether Remove Ads is owned. The kit sets it when a Remove Ads product is granted; call `SetAdsRemoved` yourself only for other ways of removing ads, or to test |
 
-Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`, `OnAdsRemovedChanged`, `OnAppOpenClosed`. Impression revenue is in the ad network's currency, in whole units (not micros).
+Static events: `OnAdsInitialized`, `OnInterstitialClosed`, `OnRewardedResult(bool)`, `OnAdRevenuePaid(AdRevenueInfo)`, `OnImpressionRevenue(double)`, `OnBannerLayoutChanged`, `OnAdsRemovedChanged`, `OnAppOpenClosed`.
+
+`OnAdRevenuePaid` reports every paid impression with `Revenue` (whole units, not micros), `Currency`, `Precision`, `Format`, `AdPlatform` (AdMob or LevelPlay), `AdSource` (the network that served the ad), `AdUnitId` and `AdUnitName`. `OnImpressionRevenue` passes the revenue alone. Turn on **Log Ad Revenue To Firebase** to send each one to Firebase Analytics as `ad_impression`. Unity Ads (direct) reports no revenue.
 
 ### `IAPManager`
 

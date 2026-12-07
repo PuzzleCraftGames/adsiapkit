@@ -175,8 +175,9 @@ namespace AdsIAPKit
                 AdsManager.SetBannerLayout(false, 0f);
                 AdsManager.RunDelayed(_bannerRetry.NextDelay(), () => { if (_bannerWanted) ShowBanner(); });
             });
+            var bannerView = _bannerView;
             _bannerView.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
-                AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
+                ReportPaid(adValue, AdFormat.Banner, id, SafeResponseInfo(bannerView)));
             _bannerView.LoadAd(new AdRequest());
 #else
             // No SDK: simulate a standard banner in the Editor so layouts can be checked.
@@ -296,8 +297,9 @@ namespace AdsIAPKit
                     Debug.LogWarning($"[AdsIAPKit] AdMob interstitial failed to show: {showError.GetMessage()}");
                     FinishInterstitial();
                 });
+                var response = SafeResponseInfo(ad);   // read now: the ad may be destroyed when the paid event arrives
                 ad.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
-                    AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
+                    ReportPaid(adValue, AdFormat.Interstitial, id, response));
                 AdsIAPSettings.Log("[AdMob] Interstitial loaded.");
             }));
 #else
@@ -385,8 +387,9 @@ namespace AdsIAPKit
                     _rewardEarned = false;
                     FinishRewarded();
                 });
+                var response = SafeResponseInfo(ad);   // read now: the ad may be destroyed when the paid event arrives
                 ad.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
-                    AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
+                    ReportPaid(adValue, AdFormat.Rewarded, id, response));
                 AdsIAPSettings.Log("[AdMob] Rewarded loaded.");
             }));
 #else
@@ -499,8 +502,9 @@ namespace AdsIAPKit
                     Debug.LogWarning($"[AdsIAPKit] AdMob App Open ad failed to show: {showError.GetMessage()}");
                     FinishAppOpen();
                 });
+                var response = SafeResponseInfo(ad);   // read now: the ad may be destroyed when the paid event arrives
                 ad.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
-                    AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
+                    ReportPaid(adValue, AdFormat.AppOpen, id, response));
                 AdsIAPSettings.Log("[AdMob] App Open ad loaded.");
             }));
 #else
@@ -539,6 +543,42 @@ namespace AdsIAPKit
             callback?.Invoke();
             LoadAppOpen();
         }
+
+        // ── Revenue ────────────────────────────────────────────────────────────
+#if ADMOB_ENABLED
+        private static ResponseInfo SafeResponseInfo(BannerView ad)     { try { return ad?.GetResponseInfo(); } catch { return null; } }
+        private static ResponseInfo SafeResponseInfo(InterstitialAd ad) { try { return ad?.GetResponseInfo(); } catch { return null; } }
+        private static ResponseInfo SafeResponseInfo(RewardedAd ad)     { try { return ad?.GetResponseInfo(); } catch { return null; } }
+        private static ResponseInfo SafeResponseInfo(AppOpenAd ad)      { try { return ad?.GetResponseInfo(); } catch { return null; } }
+
+        private static void ReportPaid(AdValue value, AdFormat format, string adUnitId, ResponseInfo response)
+        {
+            if (value == null) return;
+            string source = null, sourceInstance = null;
+            try
+            {
+                var loaded = response?.GetLoadedAdapterResponseInfo();
+                source = loaded?.AdSourceName;
+                sourceInstance = loaded?.AdSourceInstanceName;
+            }
+            catch { /* response info is optional */ }
+
+            AdsManager.RaiseAdRevenue(new AdRevenueInfo(
+                value.Value / 1000000d, value.CurrencyCode, ToPrecision(value.Precision), format,
+                "AdMob", source, adUnitId, sourceInstance));
+        }
+
+        private static AdRevenuePrecision ToPrecision(AdValue.PrecisionType precision)
+        {
+            switch (precision)
+            {
+                case AdValue.PrecisionType.Estimated:         return AdRevenuePrecision.Estimated;
+                case AdValue.PrecisionType.PublisherProvided: return AdRevenuePrecision.PublisherProvided;
+                case AdValue.PrecisionType.Precise:           return AdRevenuePrecision.Precise;
+                default:                                      return AdRevenuePrecision.Unknown;
+            }
+        }
+#endif
 
         // ── Helpers ────────────────────────────────────────────────────────────
         private string ResolveId(string testId, string androidId, string iosId)

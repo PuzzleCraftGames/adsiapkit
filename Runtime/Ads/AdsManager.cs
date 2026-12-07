@@ -44,7 +44,14 @@ namespace AdsIAPKit
         public static event Action              OnAdsInitialized;
         public static event Action              OnInterstitialClosed;
         public static event Action<bool>        OnRewardedResult;   // true = rewarded
-        public static event Action<double>      OnImpressionRevenue; // for ILRD
+        /// <summary>Revenue of each paid impression, in whole currency units. Use OnAdRevenuePaid for the full data.</summary>
+        public static event Action<double>      OnImpressionRevenue;
+
+        /// <summary>
+        /// Raised on the main thread for every paid impression, with revenue, currency, precision, format,
+        /// the network that served the ad and the ad unit. Send it to your analytics or attribution SDK.
+        /// </summary>
+        public static event Action<AdRevenueInfo> OnAdRevenuePaid;
         public static event Action              OnAppOpenClosed;
 
         /// <summary>
@@ -185,6 +192,7 @@ namespace AdsIAPKit
             OnInterstitialClosed = null;
             OnRewardedResult = null;
             OnImpressionRevenue = null;
+            OnAdRevenuePaid = null;
             OnBannerLayoutChanged = null;
             OnAdsRemovedChanged = null;
             OnAppOpenClosed = null;
@@ -432,9 +440,19 @@ namespace AdsIAPKit
             }
         }
 
-        internal static void RaiseImpressionRevenue(double revenue)
+        // Providers call this on the main thread for every paid impression.
+        internal static void RaiseAdRevenue(AdRevenueInfo info)
         {
-            OnImpressionRevenue?.Invoke(revenue);
+            if (info == null) return;
+            AdsIAPSettings.Log($"Ad revenue: {info}");
+            try { OnAdRevenuePaid?.Invoke(info); }
+            catch (Exception exception) { Debug.LogException(exception); }
+            try { OnImpressionRevenue?.Invoke(info.Revenue); }
+            catch (Exception exception) { Debug.LogException(exception); }
+
+            var settings = AdsIAPSettings.Instance;
+            if (settings != null && settings.adsConfig != null && settings.adsConfig.logAdRevenueToFirebase)
+                FirebaseAdRevenue.Log(info);
         }
 
         // ── Main-thread dispatch ───────────────────────────────────────────────
