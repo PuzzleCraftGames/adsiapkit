@@ -91,6 +91,7 @@ You can watch progress at the bottom of the panel and in the Console. If an inst
 | Test Mode | Every provider serves test ads: Google's test ad units with AdMob, Unity's test ads with Unity Ads, and the Test Suite with LevelPlay (register test devices in the LevelPlay dashboard to get test ads from live ad units). Keep it on until release |
 | Initialize On Start | Starts ads when the first scene loads, with no scene setup |
 | GDPR Consent (UMP) | Shows Google's consent form in the EEA/UK before ads load, with AdMob or LevelPlay (needs the Google Mobile Ads package) |
+| Interstitial Limits | When `ShowInterstitial` may show an ad. See section 3.8 |
 
 For AdMob or LevelPlay, open the network's section (**🟠 AdMob** or **🟣 LevelPlay**), turn it on, and enter your app ID (AdMob) or app key (LevelPlay) and the ad unit IDs for Android and iOS.
 
@@ -244,6 +245,22 @@ AdsManager.OnAdsRemovedChanged += () => removeAdsButton.SetActive(!AdsManager.Ad
 ```
 
 To test buying it again in the Editor, press **Reset** next to **Remove Ads** in the Ads tab's General Settings.
+
+### 3.8 Interstitial limits
+
+Call `ShowInterstitial` at every natural break, such as each level end, and let **Ads → General Settings → Interstitial Limits** decide when an ad really shows. When a limit stops the ad, nothing shows and the callback runs at once. Every limit is off by default.
+
+| Setting | Effect |
+|---|---|
+| Seconds Between Ads | Shortest time between two interstitials, counted from when the last one closed |
+| No Ads For First (s) | No interstitials in the first seconds after the game starts |
+| Show Every Nth Call | Only every Nth `ShowInterstitial` call can show an ad, e.g. 3 = every third level. When no ad is ready on that call, the next call gets the turn |
+| Max Per Session | Most interstitials from launch until the game is closed |
+| Rewarded Restarts Timer | A rewarded ad also restarts **Seconds Between Ads**, so players don't see an interstitial right after watching one |
+
+A line under the settings sums them up, for example "Interstitials show every 3 calls, at least 60s apart."
+
+For a break the player asks for, skip the limits: `ShowInterstitial(onClosed, ignoreLimits: true)`. That ad still counts toward them. To skip an "Ad break" message when no ad will follow, check `IsInterstitialAllowed()` first. With **Verbose Logs** on, the Console says which limit stopped each ad.
 
 ---
 

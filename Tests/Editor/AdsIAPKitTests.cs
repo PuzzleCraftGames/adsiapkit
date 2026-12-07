@@ -622,4 +622,123 @@ namespace AdsIAPKit.Tests
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
     }
+
+    public class InterstitialLimiterTests
+    {
+        private static InterstitialLimiter Limiter(float between = 0f, float first = 0f, int every = 1, int max = 0, bool rewardedRestarts = false) =>
+            new InterstitialLimiter(new InterstitialLimits
+            {
+                minSecondsBetween = between, noAdsForFirstSeconds = first, showEveryNthCall = every,
+                maxPerSession = max, rewardedRestartsTimer = rewardedRestarts
+            });
+
+        // Calls RegisterCall and, when allowed, shows and closes an ad at the same time.
+        private static bool Call(InterstitialLimiter limiter, float now)
+        {
+            if (!limiter.RegisterCall(now, out _)) return false;
+            limiter.OnShown();
+            limiter.OnAdFinished(now);
+            return true;
+        }
+
+        [Test]
+        public void Defaults_AllowEveryCall()
+        {
+            var limiter = new InterstitialLimiter(new InterstitialLimits());
+            for (var i = 0; i < 5; i++) Assert.IsTrue(Call(limiter, i));
+        }
+
+        [Test]
+        public void NullLimits_AllowEveryCall()
+        {
+            var limiter = new InterstitialLimiter(null);
+            Assert.IsTrue(Call(limiter, 0f));
+            Assert.IsTrue(Call(limiter, 0f));
+        }
+
+        [Test]
+        public void MinSecondsBetween_CountsFromWhenTheAdClosed()
+        {
+            var limiter = Limiter(between: 60f);
+            Assert.IsTrue(Call(limiter, 100f));
+            Assert.IsFalse(Call(limiter, 159f));
+            Assert.IsTrue(Call(limiter, 160f));
+        }
+
+        [Test]
+        public void NoAdsForFirstSeconds_BlocksEarlyCalls()
+        {
+            var limiter = Limiter(first: 90f);
+            Assert.IsFalse(limiter.RegisterCall(30f, out var reason));
+            StringAssert.Contains("first 90s", reason);
+            Assert.IsTrue(Call(limiter, 90f));
+        }
+
+        [Test]
+        public void ShowEveryNthCall_ShowsOnTheNthCall()
+        {
+            var limiter = Limiter(every: 3);
+            var shown = new List<bool>();
+            for (var i = 0; i < 6; i++) shown.Add(Call(limiter, i));
+            CollectionAssert.AreEqual(new[] { false, false, true, false, false, true }, shown);
+        }
+
+        [Test]
+        public void ShowEveryNthCall_KeepsTheTurnWhenTheAdWasNotShown()
+        {
+            var limiter = Limiter(every: 2);
+            Assert.IsFalse(limiter.RegisterCall(0f, out _));
+            Assert.IsTrue(limiter.RegisterCall(1f, out _));   // allowed, but no ad was ready: OnShown not called
+            Assert.IsTrue(limiter.RegisterCall(2f, out _));   // so the next call may show one
+        }
+
+        [Test]
+        public void MaxPerSession_StopsAfterTheCap()
+        {
+            var limiter = Limiter(max: 2);
+            Assert.IsTrue(Call(limiter, 0f));
+            Assert.IsTrue(Call(limiter, 1f));
+            Assert.IsFalse(Call(limiter, 2f));
+            Assert.AreEqual(2, limiter.ShownThisSession);
+        }
+
+        [Test]
+        public void RewardedRestartsTimer_OnlyWhenTurnedOn()
+        {
+            var off = Limiter(between: 60f);
+            off.OnRewardedFinished(100f);
+            Assert.IsTrue(off.RegisterCall(110f, out _));
+
+            var on = Limiter(between: 60f, rewardedRestarts: true);
+            on.OnRewardedFinished(100f);
+            Assert.IsFalse(on.RegisterCall(110f, out _));
+            Assert.IsTrue(on.RegisterCall(160f, out _));
+        }
+
+        [Test]
+        public void WouldAllow_DoesNotCountACall()
+        {
+            var limiter = Limiter(every: 2);
+            Assert.IsFalse(limiter.WouldAllow(0f));
+            Assert.IsFalse(limiter.WouldAllow(0f));
+            Assert.IsFalse(limiter.RegisterCall(0f, out _));
+            Assert.IsTrue(limiter.WouldAllow(0f));
+        }
+
+        [Test]
+        public void NewConfig_HasNoInterstitialLimits()
+        {
+            var config = ScriptableObject.CreateInstance<AdsConfig>();
+            try
+            {
+                var limits = config.interstitialLimits;
+                Assert.AreEqual(0f, limits.minSecondsBetween);
+                Assert.AreEqual(0f, limits.noAdsForFirstSeconds);
+                Assert.AreEqual(1, limits.showEveryNthCall);
+                Assert.AreEqual(0, limits.maxPerSession);
+                Assert.IsFalse(limits.rewardedRestartsTimer);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(config); }
+        }
+    }
 }

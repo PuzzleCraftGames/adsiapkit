@@ -12,6 +12,9 @@ namespace AdsIAPKit
         public bool enableAdsOnStart = true;
         public bool enableGDPRConsent = false;
 
+        [Header("Interstitial Limits")]
+        public InterstitialLimits interstitialLimits = new InterstitialLimits();
+
         [Header("iOS Privacy")]
         public bool enableATT = true;
         [TextArea(2, 3)]
@@ -29,6 +32,29 @@ namespace AdsIAPKit
 
         [Header("Unity Ads")]
         public UnityAdsSettings unityAds = new UnityAdsSettings();
+    }
+
+    /// <summary>
+    /// When AdsManager.ShowInterstitial may show an ad. Every limit is off at its default value,
+    /// so ShowInterstitial shows an ad whenever one is ready.
+    /// </summary>
+    [Serializable]
+    public class InterstitialLimits
+    {
+        [Tooltip("Shortest time between two interstitials, in seconds, counted from when the last one closed. 0 = no limit.")]
+        [Min(0f)] public float minSecondsBetween = 0f;
+
+        [Tooltip("No interstitials during the first seconds after the game starts, in seconds. 0 = no limit.")]
+        [Min(0f)] public float noAdsForFirstSeconds = 0f;
+
+        [Tooltip("Show an interstitial on every Nth ShowInterstitial call, e.g. 3 = every third level end. 1 = every call.")]
+        [Min(1)] public int showEveryNthCall = 1;
+
+        [Tooltip("Most interstitials in one session (from launch until the game is closed). 0 = no limit.")]
+        [Min(0)] public int maxPerSession = 0;
+
+        [Tooltip("A rewarded ad the player watched restarts the time between interstitials, so they don't get two ads in a row.")]
+        public bool rewardedRestartsTimer = false;
     }
 
     // The numbers are stored in AdsConfig assets, so they never change. 2 (the old Unity Ads value) and 4 (AppLovin MAX)

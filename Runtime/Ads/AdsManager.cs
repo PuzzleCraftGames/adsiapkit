@@ -35,6 +35,7 @@ namespace AdsIAPKit
         private IAdsProvider _provider;
         private AdsConfig    _config;
         private bool          _adsInitializedEventRaised;
+        private InterstitialLimiter _interstitialLimiter = new InterstitialLimiter(null);
 
         public bool  IsInitialized => _provider?.IsInitialized ?? false;
         public string ProviderName  => _provider?.ProviderName ?? "None";
@@ -237,6 +238,7 @@ namespace AdsIAPKit
             if (settings == null || settings.adsConfig == null) return;
 
             _config = settings.adsConfig;
+            _interstitialLimiter = new InterstitialLimiter(_config.interstitialLimits);
             BannerEdge = ResolveBannerEdge(_config);
             _provider = CreateProvider(_config.activeProvider);
 
@@ -387,7 +389,18 @@ namespace AdsIAPKit
         }
 
         // ── Interstitial ───────────────────────────────────────────────────────
-        public void ShowInterstitial(Action onClosed = null)
+        /// <summary>
+        /// Shows an interstitial when one is ready and the Interstitial Limits in the Ads settings allow it.
+        /// onClosed runs when the ad closes, or at once when no ad is shown, so the game can always carry on.
+        /// </summary>
+        public void ShowInterstitial(Action onClosed = null) => ShowInterstitial(onClosed, false);
+
+        /// <summary>
+        /// Like ShowInterstitial(onClosed), but with ignoreLimits true it skips the Interstitial Limits,
+        /// e.g. for an ad break the player asked for. The ad still counts toward the limits.
+        /// Remove Ads still applies.
+        /// </summary>
+        public void ShowInterstitial(Action onClosed, bool ignoreLimits)
         {
             if (AdsRemoved)
             {
@@ -397,6 +410,13 @@ namespace AdsIAPKit
             }
             if (!CheckReady("ShowInterstitial")) { onClosed?.Invoke(); return; }
 
+            if (!ignoreLimits && !_interstitialLimiter.RegisterCall(Time.realtimeSinceStartup, out var reason))
+            {
+                AdsIAPSettings.Log($"[ShowInterstitial] Skipped by Interstitial Limits: {reason}.");
+                onClosed?.Invoke();
+                return;
+            }
+
             if (!_provider.IsInterstitialReady())
             {
                 AdsIAPSettings.Log("Interstitial not ready, loading…");
@@ -405,8 +425,10 @@ namespace AdsIAPKit
                 return;
             }
 
+            _interstitialLimiter.OnShown();
             _provider.ShowInterstitial(() =>
             {
+                _interstitialLimiter.OnAdFinished(Time.realtimeSinceStartup);
                 onClosed?.Invoke();
                 OnInterstitialClosed?.Invoke();
             });
@@ -427,6 +449,7 @@ namespace AdsIAPKit
 
             _provider.ShowRewarded(rewarded =>
             {
+                _interstitialLimiter.OnRewardedFinished(Time.realtimeSinceStartup);
                 onResult?.Invoke(rewarded);
                 OnRewardedResult?.Invoke(rewarded);
             });
@@ -434,6 +457,16 @@ namespace AdsIAPKit
 
         // ── Helpers ────────────────────────────────────────────────────────────
         public bool IsInterstitialReady() => !AdsRemoved && (_provider?.IsInterstitialReady() ?? false);
+
+        /// <summary>
+        /// True when the next ShowInterstitial call would show an ad: one is ready, ads are not removed,
+        /// and the Interstitial Limits allow it. Use it to skip an "ad break" message when no ad will follow.
+        /// </summary>
+        public bool IsInterstitialAllowed() =>
+            IsInterstitialReady() && _interstitialLimiter.WouldAllow(Time.realtimeSinceStartup);
+
+        /// <summary>How many interstitials were shown since the game started.</summary>
+        public int InterstitialsShownThisSession => _interstitialLimiter.ShownThisSession;
         public bool IsRewardedReady()     => _provider?.IsRewardedReady()     ?? false;
 
         // ── Privacy (UMP consent) ──────────────────────────────────────────────

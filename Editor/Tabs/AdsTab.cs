@@ -80,6 +80,49 @@ namespace AdsIAPKit.Editor
                 EditorGUILayout.HelpBox("No active provider selected. Pick one above.", MessageType.Info);
 
             DrawRemoveAdsStatus();
+            DrawInterstitialLimits();
+        }
+
+        private void DrawInterstitialLimits()
+        {
+            var limits = _cfg.interstitialLimits ?? (_cfg.interstitialLimits = new InterstitialLimits());
+
+            GUILayout.Space(6);
+            GUILayout.Label("Interstitial Limits", SectionStyle());
+            EditorGUI.BeginChangeCheck();
+
+            limits.minSecondsBetween = Mathf.Max(0f, EditorGUILayout.FloatField(
+                new GUIContent("Seconds Between Ads", "Shortest time between two interstitials, counted from when the last one closed. 0 = no limit."),
+                limits.minSecondsBetween));
+            limits.noAdsForFirstSeconds = Mathf.Max(0f, EditorGUILayout.FloatField(
+                new GUIContent("No Ads For First (s)", "No interstitials during the first seconds after the game starts. 0 = no limit."),
+                limits.noAdsForFirstSeconds));
+            limits.showEveryNthCall = Mathf.Max(1, EditorGUILayout.IntField(
+                new GUIContent("Show Every Nth Call", "Show an interstitial on every Nth ShowInterstitial call, e.g. 3 = every third level end. 1 = every call."),
+                limits.showEveryNthCall));
+            limits.maxPerSession = Mathf.Max(0, EditorGUILayout.IntField(
+                new GUIContent("Max Per Session", "Most interstitials from launch until the game is closed. 0 = no limit."),
+                limits.maxPerSession));
+            limits.rewardedRestartsTimer = EditorGUILayout.Toggle(
+                new GUIContent("Rewarded Restarts Timer", "A rewarded ad restarts Seconds Between Ads, so players don't see an interstitial right after one."),
+                limits.rewardedRestartsTimer);
+
+            if (EditorGUI.EndChangeCheck()) MarkDirty();
+
+            EditorGUILayout.LabelField(" ", DescribeLimits(limits), EditorStyles.wordWrappedMiniLabel);
+        }
+
+        // One line that says what the limits do together.
+        private static string DescribeLimits(InterstitialLimits limits)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            if (limits.showEveryNthCall > 1)     parts.Add($"every {limits.showEveryNthCall} calls");
+            if (limits.minSecondsBetween > 0f)    parts.Add($"at least {limits.minSecondsBetween:0}s apart");
+            if (limits.noAdsForFirstSeconds > 0f) parts.Add($"none in the first {limits.noAdsForFirstSeconds:0}s");
+            if (limits.maxPerSession > 0)         parts.Add($"at most {limits.maxPerSession} per session");
+            return parts.Count == 0
+                ? "No limits: ShowInterstitial shows an ad whenever one is ready."
+                : "Interstitials show " + string.Join(", ", parts) + ".";
         }
 
         // Remove Ads is saved in PlayerPrefs, so in the Editor it sticks between play sessions.

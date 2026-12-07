@@ -110,7 +110,8 @@ using AdsIAPKit;
 
 AdsManager.Instance.ShowBanner();
 
-// Interstitial: the callback runs when the ad closes, or right away if no ad is ready.
+// Interstitial: the callback runs when the ad closes, or right away if no ad is shown.
+// Call it at every natural break; Interstitial Limits in the Ads tab decide when an ad actually shows.
 AdsManager.Instance.ShowInterstitial(() => ResumeGame());
 
 // Rewarded: only grant the reward when `rewarded` is true.
@@ -209,7 +210,9 @@ With GDPR Consent off, the ATT prompt comes first and the ads SDK starts after t
 | `ShowBanner()`, `HideBanner()`, `DestroyBanner()` | Banner control |
 | `IsBannerRequested`, `IsBannerLoaded`, `BannerHeightPixels`, `BannerEdge` (static) | Banner layout: whether a banner is wanted, on screen, its height in screen pixels and its edge |
 | `GetBannerHeight(Canvas)`, `DpToPixels(float)` (static) | Banner height in canvas units; dp to screen pixels |
-| `IsInterstitialReady()`, `ShowInterstitial(Action onClosed)` | Interstitial |
+| `IsInterstitialReady()`, `ShowInterstitial(Action onClosed)` | Interstitial, within the Interstitial Limits |
+| `ShowInterstitial(Action onClosed, bool ignoreLimits)` | Interstitial that skips the limits (it still counts toward them) |
+| `IsInterstitialAllowed()`, `InterstitialsShownThisSession` | Whether the next `ShowInterstitial` would show an ad; how many were shown since launch |
 | `IsRewardedReady()`, `ShowRewarded(Action<bool> onResult)` | Rewarded; `true` means the user earned the reward |
 | `IsPrivacyOptionsRequired`, `ShowPrivacyOptions(Action onClosed)` | UMP privacy options, with AdMob or LevelPlay |
 | `OpenAdDebugger()` | AdMob Ad Inspector or LevelPlay Test Suite (needs **Test Mode**), for test builds |
