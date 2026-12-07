@@ -3,7 +3,7 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.5.0] - 2026-12-07
 
 ### Added
 - **Full ad revenue data:** `AdsManager.OnAdRevenuePaid(AdRevenueInfo)` fires for every paid impression with revenue, currency, precision, ad format, ad platform, the network that served the ad, the ad unit ID and the ad unit name. AdMob fills every field from `AdValue` and the loaded adapter's response info; LevelPlay fills revenue (USD), network, format and instance name. `OnImpressionRevenue(double)` still fires.
