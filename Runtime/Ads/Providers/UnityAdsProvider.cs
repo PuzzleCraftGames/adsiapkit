@@ -26,8 +26,9 @@ namespace AdsIAPKit
         private string _gameId;
         private bool _testMode;
 
-        // Delay before retrying a failed ad load.
-        private const float RetryDelay = 30f;
+        // Wait before retrying a failed ad load; grows with each failure in a row.
+        private readonly RetryBackoff _interstitialRetry = new RetryBackoff();
+        private readonly RetryBackoff _rewardedRetry     = new RetryBackoff();
 
         // Banner heights are 50 dp for the 320x50 banner, the only size Unity Ads offers here.
         private const float BannerHeightDp = 50f;
@@ -267,8 +268,8 @@ namespace AdsIAPKit
         {
             AdsManager.RunOnMainThread(() =>
             {
-                if (placementId == _interstitialId) { _interstitialLoading = false; _interstitialReady = true; }
-                else if (placementId == _rewardedId) { _rewardedLoading = false; _rewardedReady = true; }
+                if (placementId == _interstitialId) { _interstitialLoading = false; _interstitialReady = true; _interstitialRetry.Reset(); }
+                else if (placementId == _rewardedId) { _rewardedLoading = false; _rewardedReady = true; _rewardedRetry.Reset(); }
             });
         }
 
@@ -280,12 +281,12 @@ namespace AdsIAPKit
                 if (placementId == _interstitialId)
                 {
                     _interstitialLoading = false;
-                    AdsManager.RunDelayed(RetryDelay, LoadInterstitial);
+                    AdsManager.RunDelayed(_interstitialRetry.NextDelay(), LoadInterstitial);
                 }
                 else if (placementId == _rewardedId)
                 {
                     _rewardedLoading = false;
-                    AdsManager.RunDelayed(RetryDelay, LoadRewarded);
+                    AdsManager.RunDelayed(_rewardedRetry.NextDelay(), LoadRewarded);
                 }
             });
         }

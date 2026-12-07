@@ -18,8 +18,10 @@ namespace AdsIAPKit
 
         private LevelPlaySettings _settings;
 
-        // Delay before retrying a failed ad load.
-        private const float RetryDelay = 30f;
+        // Wait before retrying a failed ad load; grows with each failure in a row.
+        private readonly RetryBackoff _bannerRetry       = new RetryBackoff();
+        private readonly RetryBackoff _interstitialRetry = new RetryBackoff();
+        private readonly RetryBackoff _rewardedRetry     = new RetryBackoff();
 
         // The rewarded close and reward callbacks arrive in either order; wait this long after a close for the reward.
         private const float RewardGraceSeconds = 1f;
@@ -201,6 +203,7 @@ namespace AdsIAPKit
             {
                 if (banner != _banner) return;
                 _bannerLoaded = true;
+                _bannerRetry.Reset();
                 // With Adaptive, a network without adaptive support serves a standard size: use what loaded.
                 _loadedBannerSize = adInfo?.AdSize;
                 if (!_bannerWanted) return;
@@ -216,7 +219,7 @@ namespace AdsIAPKit
                 banner.DestroyAd();
                 _banner = null;
                 AdsManager.SetBannerLayout(false, 0f);
-                AdsManager.RunDelayed(RetryDelay, () => { if (_bannerWanted && _banner == null) ShowBanner(); });
+                AdsManager.RunDelayed(_bannerRetry.NextDelay(), () => { if (_bannerWanted && _banner == null) ShowBanner(); });
             };
             banner.LoadAd();
 #else
@@ -317,12 +320,12 @@ namespace AdsIAPKit
 #if LEVELPLAY_9_6
                 if (_settings.useImpressionLevelRevenue) _interstitial.OnAdImpressionDataReady += OnImpression;
 #endif
-                _interstitial.OnAdLoaded     += _ => _interstitialLoading = false;
+                _interstitial.OnAdLoaded     += _ => { _interstitialLoading = false; _interstitialRetry.Reset(); };
                 _interstitial.OnAdLoadFailed += error =>
                 {
                     _interstitialLoading = false;
                     Debug.LogWarning($"[AdsIAPKit] LevelPlay interstitial failed to load: {error}");
-                    AdsManager.RunDelayed(RetryDelay, LoadInterstitial);
+                    AdsManager.RunDelayed(_interstitialRetry.NextDelay(), LoadInterstitial);
                 };
                 _interstitial.OnAdClosed        += _ => FinishInterstitial();
                 _interstitial.OnAdDisplayFailed += (_, error) =>
@@ -399,12 +402,12 @@ namespace AdsIAPKit
 #if LEVELPLAY_9_6
                 if (_settings.useImpressionLevelRevenue) _rewarded.OnAdImpressionDataReady += OnImpression;
 #endif
-                _rewarded.OnAdLoaded     += _ => _rewardedLoading = false;
+                _rewarded.OnAdLoaded     += _ => { _rewardedLoading = false; _rewardedRetry.Reset(); };
                 _rewarded.OnAdLoadFailed += error =>
                 {
                     _rewardedLoading = false;
                     Debug.LogWarning($"[AdsIAPKit] LevelPlay rewarded failed to load: {error}");
-                    AdsManager.RunDelayed(RetryDelay, LoadRewarded);
+                    AdsManager.RunDelayed(_rewardedRetry.NextDelay(), LoadRewarded);
                 };
                 _rewarded.OnAdRewarded += (_, __) =>
                 {

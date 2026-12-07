@@ -26,8 +26,10 @@ namespace AdsIAPKit
         private const string TestRewardedId         = "ca-app-pub-3940256099942544/5224354917";
         private const string TestRewardedIdIOS      = "ca-app-pub-3940256099942544/1712485313";
 
-        // Delay before retrying a failed ad load
-        private const float RetryDelay = 30f;
+        // Wait before retrying a failed ad load; grows with each failure in a row.
+        private readonly RetryBackoff _bannerRetry       = new RetryBackoff();
+        private readonly RetryBackoff _interstitialRetry = new RetryBackoff();
+        private readonly RetryBackoff _rewardedRetry     = new RetryBackoff();
 
         public void Initialize(AdsConfig config)
         {
@@ -145,6 +147,7 @@ namespace AdsIAPKit
                 Debug.Log("[AdsIAPKit] AdMob banner loaded.");
                 AdsIAPSettings.Log("[AdMob] Banner loaded.");
                 _bannerLoaded = _bannerView != null;
+                _bannerRetry.Reset();
                 if (!_bannerWanted) _bannerView?.Hide();
                 else ReportBannerLayout();
             });
@@ -167,7 +170,7 @@ namespace AdsIAPKit
                 Debug.LogError($"[AdsIAPKit] AdMob banner failed to load: {error.GetCode()} - {error.GetMessage()}");
                 _bannerFallback = false; // the next attempt asks for the configured size first again
                 AdsManager.SetBannerLayout(false, 0f);
-                AdsManager.RunDelayed(RetryDelay, () => { if (_bannerWanted) ShowBanner(); });
+                AdsManager.RunDelayed(_bannerRetry.NextDelay(), () => { if (_bannerWanted) ShowBanner(); });
             });
             _bannerView.OnAdPaid += adValue => AdsManager.RunOnMainThread(() =>
                 AdsManager.RaiseImpressionRevenue(adValue.Value / 1000000d));
@@ -278,11 +281,12 @@ namespace AdsIAPKit
                 if (error != null || ad == null)
                 {
                     Debug.LogWarning($"[AdsIAPKit] AdMob interstitial failed to load: {error?.GetMessage()}");
-                    AdsManager.RunDelayed(RetryDelay, LoadInterstitial);
+                    AdsManager.RunDelayed(_interstitialRetry.NextDelay(), LoadInterstitial);
                     return;
                 }
 
                 _interstitialAd = ad;
+                _interstitialRetry.Reset();
                 ad.OnAdFullScreenContentClosed += () => AdsManager.RunOnMainThread(FinishInterstitial);
                 ad.OnAdFullScreenContentFailed += showError => AdsManager.RunOnMainThread(() =>
                 {
@@ -365,11 +369,12 @@ namespace AdsIAPKit
                 if (error != null || ad == null)
                 {
                     Debug.LogWarning($"[AdsIAPKit] AdMob rewarded failed to load: {error?.GetMessage()}");
-                    AdsManager.RunDelayed(RetryDelay, LoadRewarded);
+                    AdsManager.RunDelayed(_rewardedRetry.NextDelay(), LoadRewarded);
                     return;
                 }
 
                 _rewardedAd = ad;
+                _rewardedRetry.Reset();
                 ad.OnAdFullScreenContentClosed += () => AdsManager.RunOnMainThread(FinishRewarded);
                 ad.OnAdFullScreenContentFailed += showError => AdsManager.RunOnMainThread(() =>
                 {

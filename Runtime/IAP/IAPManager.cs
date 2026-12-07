@@ -45,6 +45,9 @@ namespace AdsIAPKit
 
         /// <summary>Message passed to Purchase callbacks for a deferred purchase.</summary>
         public const string DeferredMessage = "Purchase pending approval";
+
+        /// <summary>Message passed to a Purchase callback when that product's purchase is already waiting for the store.</summary>
+        public const string PurchaseInProgressMessage = "Purchase already in progress";
         public static event Action<string> OnRestoreSuccess;
         public static event Action OnRestoreFailed;
 
@@ -323,6 +326,13 @@ namespace AdsIAPKit
         public void Purchase(string productId, Action<bool, string> onResult = null)
         {
             if (!IsInitialized) { onResult?.Invoke(false, "IAP not initialized"); return; }
+            // A second tap while the store is still busy with this product: keep the first caller's callback.
+            if (_pendingPurchases.ContainsKey(productId))
+            {
+                AdsIAPSettings.Log($"Purchase of {productId} is already in progress.");
+                onResult?.Invoke(false, PurchaseInProgressMessage);
+                return;
+            }
             if (onResult != null) _pendingPurchases[productId] = onResult;
 
 #if UNITY_IAP_ENABLED
@@ -362,7 +372,10 @@ namespace AdsIAPKit
                 }
             });
 #else
-            AdsIAPSettings.Log("Restore only needed on iOS.");
+            // Editor stub: nothing to restore, but report back so a waiting shop does not hang.
+            Debug.LogWarning("[AdsIAPKit] Restore needs Unity IAP. Install 'com.unity.purchasing' from Package Manager.");
+            if (Application.isEditor) OnRestoreSuccess?.Invoke("restored");
+            else OnRestoreFailed?.Invoke();
 #endif
         }
 

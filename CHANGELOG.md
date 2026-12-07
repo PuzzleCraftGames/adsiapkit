@@ -3,6 +3,17 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- An ad that fails to load is retried after 30 seconds, then 60, 120 and 240, and then every 5 minutes, instead of every 30 seconds. The wait goes back to 30 seconds once a load succeeds.
+- Calling `IAPManager.Purchase` again for a product whose purchase is still waiting for the store no longer replaces the first callback. The second call gets `false` with `IAPManager.PurchaseInProgressMessage`, and the first caller still gets the result.
+- Without Unity IAP, `RestorePurchases()` logs that `com.unity.purchasing` is needed, instead of "Restore only needed on iOS". In the Editor it raises `OnRestoreSuccess`, and in a build `OnRestoreFailed`, so a shop waiting for the result does not hang.
+
+### Removed
+- AdMob's **Rewarded Interstitial** settings (`rewardedInterstitialEnabled` and its ad unit IDs). No code ever loaded or showed that ad.
+- `AdMobSettings.enabled` and `LevelPlaySettings.enabled`. Nothing has read them since their checkboxes were removed in 2.3.1.
+
 ## [2.3.3] - 2026-12-07
 
 ### Changed

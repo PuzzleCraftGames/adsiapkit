@@ -46,8 +46,6 @@ namespace AdsIAPKit
     [Serializable]
     public class AdMobSettings
     {
-        public bool enabled = false;
-
         [Header("App IDs")]
         public string androidAppId = "ca-app-pub-xxxxxxxxxxxxxxxx~xxxxxxxxxx";
         public string iosAppId     = "ca-app-pub-xxxxxxxxxxxxxxxx~xxxxxxxxxx";
@@ -70,11 +68,6 @@ namespace AdsIAPKit
         public bool   rewardedEnabled   = true;
         public string androidRewardedId = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
         public string iosRewardedId     = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
-
-        [Header("Rewarded Interstitial")]
-        public bool   rewardedInterstitialEnabled   = false;
-        public string androidRewardedInterstitialId = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
-        public string iosRewardedInterstitialId     = "ca-app-pub-xxxxxxxxxxxxxxxx/xxxxxxxxxx";
     }
 
     public enum AdMobBannerPosition { Top, Bottom, TopLeft, TopRight, BottomLeft, BottomRight, Center }
@@ -84,8 +77,6 @@ namespace AdsIAPKit
     [Serializable]
     public class LevelPlaySettings
     {
-        public bool enabled = false;
-
         [Header("App Keys")]
         public string androidAppKey = "YOUR_ANDROID_APP_KEY";
         public string iosAppKey     = "YOUR_IOS_APP_KEY";

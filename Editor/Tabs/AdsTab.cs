@@ -230,16 +230,6 @@ namespace AdsIAPKit.Editor
                 cfg.iosRewardedId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedId);
             }
 
-            DrawSeparator(0.5f, 4f);
-            // Rewarded Interstitial
-            GUILayout.Label("Rewarded Interstitial", SectionStyle());
-            cfg.rewardedInterstitialEnabled = EditorGUILayout.Toggle("Enabled", cfg.rewardedInterstitialEnabled);
-            if (cfg.rewardedInterstitialEnabled)
-            {
-                cfg.androidRewardedInterstitialId = EditorGUILayout.TextField("Android Unit ID", cfg.androidRewardedInterstitialId);
-                cfg.iosRewardedInterstitialId     = EditorGUILayout.TextField("iOS Unit ID",     cfg.iosRewardedInterstitialId);
-            }
-
             if (EditorGUI.EndChangeCheck()) MarkDirty();
             EditorGUI.indentLevel--;
         }

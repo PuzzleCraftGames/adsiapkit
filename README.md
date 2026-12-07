@@ -269,7 +269,6 @@ Static events: `OnIAPInitialized`, `OnPurchaseSuccess(id)`, `OnPurchaseFailure(i
 
 ## Known limitations
 
-- Rewarded interstitial and MREC settings exist in the config but are not wired up yet.
 - Server-side receipt validation is not implemented.
 - Subscription expiry is not tracked; `IsPurchased` only reports non-consumables reliably, and shop cards never show subscriptions as owned.
 

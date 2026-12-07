@@ -490,4 +490,26 @@ namespace AdsIAPKit.Tests
             finally { UnityEngine.Object.DestroyImmediate(config); }
         }
     }
+
+    public class RetryBackoffTests
+    {
+        [Test]
+        public void Delay_DoublesThenStopsAtMax()
+        {
+            var backoff = new RetryBackoff();
+            var delays = new List<float>();
+            for (var i = 0; i < 7; i++) delays.Add(backoff.NextDelay());
+            CollectionAssert.AreEqual(new[] { 30f, 60f, 120f, 240f, 300f, 300f, 300f }, delays);
+        }
+
+        [Test]
+        public void Reset_StartsAgainAtFirstDelay()
+        {
+            var backoff = new RetryBackoff();
+            backoff.NextDelay();
+            backoff.NextDelay();
+            backoff.Reset();
+            Assert.AreEqual(RetryBackoff.FirstDelay, backoff.NextDelay());
+        }
+    }
 }
