@@ -3,7 +3,7 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.3.2] - 2026-12-07
 
 ### Changed
 - Unity Ads follows the general **Test Mode** in the Ads tab. Its own **Unity Ads Test Mode** checkbox and the `UnityAdsSettings.testMode` field are gone, so turning Test Mode off for release now turns off Unity's test ads too. A project that had the two switches set differently now gets what **Test Mode** says.
