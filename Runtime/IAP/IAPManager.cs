@@ -124,6 +124,11 @@ namespace AdsIAPKit
                 _controller.OnProductsFetchFailed += OnProductsFetchFailed;
                 _controller.OnPurchasesFetched += OnPurchasesFetched;
                 _controller.OnPurchasesFetchFailed += OnPurchasesFetchFailed;
+                _controller.OnPurchaseConfirmed += OnPurchaseConfirmed;
+                _controller.OnStoreDisconnected += OnStoreDisconnected;
+#if UNITY_IAP_5_2_OR_NEWER
+                _controller.OnStoreConnected += OnStoreConnected;
+#endif
                 await _controller.Connect();
 
                 var definitions = new List<UnityEngine.Purchasing.ProductDefinition>();
@@ -166,6 +171,14 @@ namespace AdsIAPKit
             OnIAPInitialized?.Invoke();
             _controller.FetchPurchases();
         }
+
+        // Unity IAP warns in the console when Connect or ConfirmPurchase is called with no listener for these.
+        private void OnStoreConnected() => AdsIAPSettings.Log("IAP store connected.");
+
+        private void OnStoreDisconnected(UnityEngine.Purchasing.StoreConnectionFailureDescription failure) =>
+            Debug.LogWarning($"[AdsIAPKit] The store disconnected: {failure?.message}");
+
+        private void OnPurchaseConfirmed(UnityEngine.Purchasing.Order order) { }
 
         private void OnProductsFetchFailed(UnityEngine.Purchasing.ProductFetchFailed failure)
         {

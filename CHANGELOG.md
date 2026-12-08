@@ -3,6 +3,11 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [2.6.1] - 2026-12-08
+
+### Fixed
+- Unity IAP no longer logs "Connect called without a callback defined" warnings when the kit starts purchases: the kit now listens for the store connecting and disconnecting (a disconnect is logged with the store's message) and for a confirmed purchase.
+
 ## [2.6.0] - 2026-12-08
 
 ### Added

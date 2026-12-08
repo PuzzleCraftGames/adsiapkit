@@ -44,7 +44,7 @@ Or add the registry and the package to `Packages/manifest.json`:
     }
   ],
   "dependencies": {
-    "com.puzzlecraftgames.adsiapkit": "2.6.0"
+    "com.puzzlecraftgames.adsiapkit": "2.6.1"
   }
 }
 ```
@@ -56,16 +56,16 @@ If your manifest already has a `package.openupm.com` registry (the setup window 
 **Package Manager → + → Add package from git URL…**
 
 ```
-https://github.com/kuntal-gupta/adsiapkit.git#v2.6.0
+https://github.com/kuntal-gupta/adsiapkit.git#v2.6.1
 ```
 
 Or add it to `Packages/manifest.json`:
 
 ```json
-"com.puzzlecraftgames.adsiapkit": "https://github.com/kuntal-gupta/adsiapkit.git#v2.6.0"
+"com.puzzlecraftgames.adsiapkit": "https://github.com/kuntal-gupta/adsiapkit.git#v2.6.1"
 ```
 
-The `#v2.6.0` tag pins a version. Use `#main` to follow the latest changes. Package Manager does not show updates for git packages: change the tag to upgrade.
+The `#v2.6.1` tag pins a version. Use `#main` to follow the latest changes. Package Manager does not show updates for git packages: change the tag to upgrade.
 
 ### 2. Install the SDKs you need
 

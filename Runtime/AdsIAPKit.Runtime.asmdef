@@ -19,6 +19,7 @@
     "defineConstraints": [],
     "versionDefines": [
         { "name": "com.unity.purchasing",       "expression": "5.0.0", "define": "UNITY_IAP_ENABLED" },
+        { "name": "com.unity.purchasing",       "expression": "5.2.0", "define": "UNITY_IAP_5_2_OR_NEWER" },
         { "name": "com.google.ads.mobile",      "expression": "1.0.0", "define": "ADMOB_ENABLED" },
         { "name": "com.unity.services.levelplay", "expression": "9.0.0", "define": "LEVELPLAY_ENABLED" },
         { "name": "com.unity.services.levelplay", "expression": "9.6.0", "define": "LEVELPLAY_9_6" },
