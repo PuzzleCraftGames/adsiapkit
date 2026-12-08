@@ -3,6 +3,11 @@
 All notable changes to this package are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the package uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- The kit sets the scripting define `ADS_IAP_KIT` for Android, iOS and Standalone when it loads, and removes it just before its package is removed, so game code can wrap kit calls in `#if ADS_IAP_KIT`. The other PuzzleCraft kits use `PLAYER_KIT`, `FIREBASE_KIT` and `NOTIFICATIONS_KIT` the same way.
+
 ## [2.5.0] - 2026-12-07
 
 ### Added

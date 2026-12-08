@@ -874,4 +874,59 @@ namespace AdsIAPKit.Tests
             Assert.AreEqual(0.002, revenue);
         }
     }
+
+    public class KitDefineSymbolTests
+    {
+        private const string Symbol = Editor.KitDefineSymbol.Symbol;
+
+        private static string[] With(bool on, params string[] defines) =>
+            Editor.KitDefineSymbol.WithSymbol(defines, Symbol, on);
+
+        [Test]
+        public void Symbol_IsAdsIapKit() => Assert.AreEqual("ADS_IAP_KIT", Symbol);
+
+        [Test]
+        public void On_AddsTheSymbolOnceAtTheEnd()
+        {
+            CollectionAssert.AreEqual(new[] { "A", "B", Symbol }, With(true, "A", "B"));
+            CollectionAssert.AreEqual(new[] { "A", Symbol }, With(true, "A", Symbol, Symbol));
+        }
+
+        [Test]
+        public void On_KeepsTheSymbolWhereItAlreadyIs()
+        {
+            CollectionAssert.AreEqual(new[] { "A", Symbol, "B" }, With(true, "A", Symbol, "B"));
+        }
+
+        [Test]
+        public void Off_RemovesOnlyTheSymbol()
+        {
+            CollectionAssert.AreEqual(new[] { "A", "B" }, With(false, "A", Symbol, "B"));
+            CollectionAssert.AreEqual(new[] { "A" }, With(false, "A"));
+        }
+
+        [Test]
+        public void TrimsAndDropsEmptyAndDuplicateEntries()
+        {
+            CollectionAssert.AreEqual(new[] { "A", "B", Symbol }, With(true, " A ", "", null, "B", "A"));
+            CollectionAssert.AreEqual(new[] { Symbol }, With(true, null));
+        }
+
+        [Test]
+        public void CoversAndroidIosAndStandalone()
+        {
+            CollectionAssert.AreEquivalent(
+                new[] { UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.NamedBuildTarget.iOS,
+                        UnityEditor.Build.NamedBuildTarget.Standalone },
+                Editor.KitDefineSymbol.Targets);
+        }
+
+        [Test]
+        public void PackageName_MatchesTheInstalledPackage()
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(Editor.KitDefineSymbol).Assembly);
+            if (package == null) Assert.Ignore("The kit is not installed as a package here.");
+            Assert.AreEqual(package.name, Editor.KitDefineSymbol.PackageName);
+        }
+    }
 }

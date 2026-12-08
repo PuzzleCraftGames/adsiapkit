@@ -99,6 +99,27 @@ These assets belong to your project, so commit them. Updating the package never 
 
 The window warns you when an SDK that your settings need is missing.
 
+### Scripting define
+
+Installing the kit adds the scripting define `ADS_IAP_KIT` for Android, iOS and Standalone, and removing the package takes it away again, just before the package goes. Use it to keep game code compiling without the kit:
+
+```csharp
+#if ADS_IAP_KIT
+using AdsIAPKit;
+#endif
+
+public bool IsRewardedReady()
+{
+#if ADS_IAP_KIT
+    return AdsManager.Instance.IsRewardedReady();
+#else
+    return false;
+#endif
+}
+```
+
+The kit's own code never uses the define. The other PuzzleCraft kits work the same way, each with its own define: `PLAYER_KIT`, `FIREBASE_KIT` and `NOTIFICATIONS_KIT`.
+
 ## Quick start
 
 ### Ads

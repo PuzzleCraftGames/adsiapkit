@@ -41,6 +41,27 @@ Commit these assets. They belong to your project, and updating the package never
 
 You do not install any SDK by hand. The window shows what your settings need and installs it for you (next section).
 
+### Scripting define `ADS_IAP_KIT`
+
+Installing the kit adds the scripting define `ADS_IAP_KIT` for Android, iOS and Standalone, and removing the package takes it away again, just before the package goes. Use it to keep game code compiling without the kit:
+
+```csharp
+#if ADS_IAP_KIT
+using AdsIAPKit;
+#endif
+
+public bool IsRewardedReady()
+{
+#if ADS_IAP_KIT
+    return AdsManager.Instance.IsRewardedReady();
+#else
+    return false;
+#endif
+}
+```
+
+The kit's own code never uses the define. The other PuzzleCraft kits work the same way, each with its own define: `PLAYER_KIT`, `FIREBASE_KIT` and `NOTIFICATIONS_KIT`.
+
 ## 2. The setup window
 
 | Area | What it does |
