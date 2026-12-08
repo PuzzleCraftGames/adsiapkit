@@ -24,7 +24,7 @@ openupm add com.puzzlecraftgames.adsiapkit
 Or use **Package Manager → + → Add package from git URL…**:
 
 ```
-https://github.com/kuntal-gupta/adsiapkit.git#v2.5.0
+https://github.com/kuntal-gupta/adsiapkit.git#v2.6.0
 ```
 
 The [README](../README.md#1-add-the-package) shows how to add the OpenUPM registry to `manifest.json` by hand.
